@@ -58,6 +58,19 @@ export const browse: Dict = {
   "browse.delivery.no": { en: "Sorry, we don't deliver to {pin} yet", hi: "माफ़ करें, हम अभी {pin} पर डिलीवरी नहीं करते" },
   "browse.delivery.invalid": { en: "Enter a valid 6-digit pincode", hi: "सही 6 अंकों का पिनकोड डालें" },
 
+  // Share a wishlist
+  "browse.wish.share": { en: "Share wishlist", hi: "विशलिस्ट शेयर करें" },
+  "browse.wish.shareTitle": { en: "My Bazaar wishlist", hi: "मेरी Bazaar विशलिस्ट" },
+  "browse.wish.shareText": { en: "Here's my wishlist on Bazaar", hi: "Bazaar पर यह मेरी विशलिस्ट है" },
+  "browse.wish.sharedTitle": { en: "A wishlist shared with you", hi: "आपके साथ शेयर की गई विशलिस्ट" },
+  "browse.wish.sharedSub": { en: "{n} items. Tap a heart to save any of them to your own wishlist.", hi: "{n} आइटम। किसी को अपनी विशलिस्ट में सेव करने के लिए दिल दबाएँ।" },
+  "browse.wish.sharedEmpty": { en: "This wishlist is empty", hi: "यह विशलिस्ट खाली है" },
+  "browse.wish.saveAll": { en: "Save all to my wishlist", hi: "सब मेरी विशलिस्ट में सेव करें" },
+  "browse.wish.savedAll": { en: "Saved to your wishlist", hi: "आपकी विशलिस्ट में सेव हो गया" },
+
+  // Install as an app
+  "browse.install": { en: "Install the app", hi: "ऐप इंस्टॉल करें" },
+
   // Connection
   "browse.offline": { en: "You're offline. Some things may not load until you reconnect.", hi: "आप ऑफ़लाइन हैं। दोबारा कनेक्ट होने तक कुछ चीज़ें लोड नहीं हो सकतीं।" },
   "browse.online": { en: "Back online", hi: "फिर से ऑनलाइन" },

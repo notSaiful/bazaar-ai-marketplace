@@ -16,6 +16,7 @@ import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
 import { DeferredClock, DeferredOffline, DeferredShopUI } from "@/components/deferred-ui";
 import { TourStartButton } from "@/components/tour-start-button";
+import { InstallAppButton } from "@/components/app-install";
 import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
 import { clientMessages, t } from "@/lib/i18n";
@@ -64,6 +65,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <a className="hover:text-muted" href="/credits">{t("nav.photoCredits", s.lang)}</a>
                     <a className="hover:text-muted" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
                     {shop && <TourStartButton />}
+                    {/* Space reserved: the link only appears once the browser offers installation, and must not shift the page. */}
+                    {shop && <div className="h-5"><InstallAppButton /></div>}
                     <span className="text-muted"><LangToggle lang={s.lang} /></span>
                   </nav>
                   <DeferredClock />

@@ -171,7 +171,7 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
   const go = useCallback((i: number) => {
     const root = box.current;
     if (!root) return;
-    const n = Math.max(0, Math.min(shown.length - 1, i));
+    const n = Math.max(0, Math.min(shown.length, i)); // shown.length = the end card
     root.scrollTo({ top: n * root.clientHeight, behavior: reduced ? "auto" : "smooth" });
   }, [shown.length, reduced]);
 
@@ -188,7 +188,10 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
     <div className="relative md:mx-auto md:max-w-[1080px]">
       {/* Phone: title + chips float over the video. Desktop: a row above the player. */}
       <div className="pointer-events-none fixed inset-x-0 top-0 z-[36] bg-gradient-to-b from-black/55 to-transparent px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] text-white md:pointer-events-auto md:static md:z-auto md:mb-4 md:bg-none md:p-0 md:text-fg">
-        <p className="text-base font-semibold tracking-tight md:hidden">{t("samples.title")}</p>
+        <p className="flex items-center justify-between text-base font-semibold tracking-tight md:hidden">
+          {t("samples.title")}
+          <span aria-hidden className="text-sm font-medium tabular-nums text-white/80">{Math.min(active + 1, shown.length)} / {shown.length}</span>
+        </p>
         {categories.length > 1 && (
           <div role="group" aria-label={t("samples.filter")} className="no-scrollbar pointer-events-auto -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 md:mx-0 md:mt-0 md:justify-center md:px-0">
             {chips.map((c) => {
@@ -258,11 +261,12 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
                     src={it.video}
                     poster={it.poster}
                     muted
-                    loop
                     playsInline
                     preload="auto"
                     aria-label={it.caption}
                     onTimeUpdate={isActive ? (e) => showProgress(e.currentTarget.currentTime / (e.currentTarget.duration || it.durationSec)) : undefined}
+                    // Finished: move on to the next ad, unless the viewer opened the caption to read it (then replay).
+                    onEnded={isActive ? (e) => { if (open) { e.currentTarget.currentTime = 0; e.currentTarget.play().catch(() => {}); } else go(i + 1); } : undefined}
                     onError={() => setMissing((m) => ({ ...m, [it.id]: true }))}
                     className="absolute inset-0 h-full w-full object-cover"
                   />
@@ -349,12 +353,26 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
               </section>
             );
           })}
+          {/* End card: after the last ad. */}
+          <section data-i={shown.length} aria-roledescription="slide" aria-label={t("samples.end.title")} className="relative grid h-full w-full snap-start snap-always place-items-center bg-black px-6 pb-[calc(4.5rem+env(safe-area-inset-bottom))] text-center md:pb-6">
+            <div className="w-full max-w-xs space-y-4">
+              <span className="mx-auto grid size-14 place-items-center rounded-full bg-white/10" aria-hidden><Check className="size-7" /></span>
+              <h2 className="text-xl font-semibold tracking-tight">{t("samples.end.title")}</h2>
+              <p className="text-sm leading-relaxed text-white/75">{t("samples.end.body", { n: shown.length })}</p>
+              <div className="flex flex-col gap-2 pt-2">
+                <button type="button" onClick={() => go(0)} className="h-11 rounded-xl bg-white font-semibold text-black transition hover:bg-white/90">{t("samples.end.again")}</button>
+                {cat && <button type="button" onClick={() => pick("")} className="h-11 rounded-xl border border-white/30 font-medium transition hover:bg-white/10">{t("samples.end.all")}</button>}
+                <Link prefetch={false} href="/search" className="grid h-11 place-items-center rounded-xl border border-white/30 font-medium transition hover:bg-white/10">{t("samples.end.browse")}</Link>
+              </div>
+            </div>
+          </section>
         </div>
 
         {/* Desktop: previous / next */}
         <div className="hidden flex-col justify-center gap-3 md:flex">
           <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label={t("samples.prev")} className="grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2 disabled:opacity-40"><ChevronUp className="size-5" /></button>
-          <button type="button" onClick={() => go(active + 1)} disabled={active >= shown.length - 1} aria-label={t("samples.next")} className="grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2 disabled:opacity-40"><ChevronDown className="size-5" /></button>
+          <span aria-hidden className="text-center text-xs tabular-nums text-muted">{Math.min(active + 1, shown.length)} / {shown.length}</span>
+          <button type="button" onClick={() => go(active + 1)} disabled={active >= shown.length} aria-label={t("samples.next")} className="grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2 disabled:opacity-40"><ChevronDown className="size-5" /></button>
         </div>
 
         {current && (desktop ? <AdPanel key={current.id} it={current} /> : <div aria-hidden className="hidden w-80 shrink-0 md:block" />)}

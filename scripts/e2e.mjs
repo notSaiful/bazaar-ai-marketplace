@@ -250,7 +250,8 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await fp.goto(A + "/samples");
   const chipsG = fp.getByRole("group", { name: "Filter ads by category" });
   await chipsG.getByRole("button", { name: "Jewellery" }).click();
-  const slides = await fp.locator("[aria-roledescription=slide]").evaluateAll((ss) => ss.map((s) => s.getAttribute("aria-label")));
+  // Ad slides only (the feed ends with a "You're all caught up" card).
+  const slides = (await fp.locator("[aria-roledescription=slide]").evaluateAll((ss) => ss.map((s) => s.getAttribute("aria-label")))).filter((l) => /^Ad \d+ of/.test(l ?? ""));
   ok("samples: Jewellery chip shows only jewellery ads", slides.length >= 2 && slides.every((l) => /Meenakari/.test(l)), slides.join(" | "));
   await chipsG.getByRole("button", { name: "All" }).click();
   ok("samples: All brings every ad back", (await fp.locator("[aria-roledescription=slide]").count()) >= 6);
@@ -516,6 +517,70 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await yc.close();
 }
 
+/* 6i. Install as an app (manifest + offline page), Samples auto-advance + end card, shared wishlist */
+{
+  const mf = await (await ctx.request.get(A + "/manifest.webmanifest")).json().catch(() => ({}));
+  ok("pwa: manifest has the name, standalone display and 192/512 + maskable icons", mf.short_name === "Bazaar" && mf.display === "standalone" && (mf.icons ?? []).some((i) => i.sizes === "192x192") && (mf.icons ?? []).some((i) => i.purpose === "maskable"));
+  const swRes = await ctx.request.get(A + "/sw.js");
+  ok("pwa: service worker is served uncached as JavaScript", swRes.ok() && /javascript/.test(swRes.headers()["content-type"] ?? "") && /no-cache/.test(swRes.headers()["cache-control"] ?? ""));
+  ok("pwa: icons and offline page exist", (await ctx.request.get(A + "/brand/icon-512.png")).ok() && (await ctx.request.get(A + "/brand/icon-maskable-512.png")).ok() && (await ctx.request.get(A + "/offline.html")).ok());
+
+  const oc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const op = await oc.newPage();
+  op.on("pageerror", (e) => errors.push("pwa pageerror: " + e.message));
+  await op.goto(A + "/");
+  let active = false;
+  for (let i = 0; i < 30 && !active; i++) { active = await op.evaluate(async () => !!(await navigator.serviceWorker.getRegistration())?.active); if (!active) await op.waitForTimeout(500); }
+  await op.reload();
+  await op.waitForFunction(() => !!navigator.serviceWorker.controller, null, { timeout: 10000 }).catch(() => {});
+  await oc.setOffline(true);
+  await op.goto(A + "/search").catch(() => {});
+  const offText = await op.locator("body").innerText().catch(() => "");
+  ok("pwa: going to a page while offline shows the Bazaar offline page", active && /You're offline/.test(offText), `sw=${active} ${offText.slice(0, 40)}`);
+  await oc.setOffline(false);
+  await oc.close();
+
+  const ac = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const ap = await ac.newPage();
+  ap.on("pageerror", (e) => errors.push("autoadvance pageerror: " + e.message));
+  await ap.goto(A + "/samples");
+  await ap.getByRole("group", { name: "Filter ads by category" }).getByRole("button", { name: "Electronics" }).click();
+  await ap.waitForFunction(() => { const v = document.querySelector("[data-i='0'] video"); return v && !v.paused && v.duration > 0; }, null, { timeout: 12000 }).catch(() => {});
+  await ap.evaluate(() => { const v = document.querySelector("[data-i='0'] video"); v.currentTime = Math.max(0, v.duration - 0.4); });
+  const advanced = await ap.waitForFunction(() => { const v = document.querySelector("[data-i='1'] video"); return v && !v.paused && v.currentTime > 0.2; }, null, { timeout: 10000 }).then(() => true).catch(() => false);
+  ok("samples: when an ad ends, the next one plays by itself", advanced);
+  const slides = await ap.locator("[aria-roledescription=slide]").count();
+  await ap.evaluate((n) => { const r = document.querySelector("[aria-roledescription=carousel]"); r.scrollTo({ top: r.clientHeight * (n - 1) }); }, slides);
+  const endCard = ap.getByRole("heading", { name: "You're all caught up" });
+  ok("samples: an end card follows the last ad", await endCard.waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+  await ap.getByRole("button", { name: "Watch again" }).click();
+  ok("samples: Watch again goes back to the first ad", await ap.waitForFunction(() => document.querySelector("[aria-roledescription=carousel]").scrollTop < 5, null, { timeout: 5000 }).then(() => true).catch(() => false));
+  await ac.close();
+
+  const wc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await wc.grantPermissions(["clipboard-read", "clipboard-write"], { origin: A });
+  await wc.addInitScript(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); });
+  await wc.addCookies([{ name: "wl", value: "p_09.p_18", url: A }]);
+  const wp = await wc.newPage();
+  wp.on("pageerror", (e) => errors.push("wishshare pageerror: " + e.message));
+  await wp.goto(A + "/wishlist");
+  await wp.getByRole("button", { name: "Share wishlist" }).click();
+  await wp.getByRole("menuitem", { name: "Copy link" }).click();
+  const link = await wp.evaluate(() => navigator.clipboard.readText()).catch(() => "");
+  ok("wishlist: Share copies a link with the saved items", /\/wishlist\/shared\?ids=p_09,p_18$/.test(link), link.replace(A, ""));
+  await wc.close();
+  const fc2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  const fp2 = await fc2.newPage();
+  await fp2.goto(link || A + "/wishlist/shared?ids=p_09,p_18");
+  const shown = await fp2.locator("main article").count();
+  ok("wishlist: a friend opening the link sees the items", (await fp2.getByRole("heading", { name: "A wishlist shared with you" }).isVisible()) && shown === 2, `items=${shown}`);
+  await fp2.getByRole("button", { name: "Save all to my wishlist" }).click();
+  await fp2.waitForTimeout(300);
+  const wl2 = (await fc2.cookies()).find((c) => c.name === "wl")?.value ?? "";
+  ok("wishlist: Save all copies them into the friend's own wishlist", wl2.includes("p_09") && wl2.includes("p_18") && (await fp2.getByRole("button", { name: "Saved to your wishlist" }).isVisible()), wl2);
+  await fc2.close();
+}
+
 /* 6e. No raw translation keys on screen (English and Hindi) */
 {
   const kc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -524,7 +589,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   const hits = [];
   for (const lang of ["en", "hi"]) {
     await kc.request.post(A + `/api/role?role=customer&lang=${lang}`);
-    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18"]) {
+    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18", "/wishlist/shared?ids=p_09,p_18"]) {
       await kp.goto(A + path);
       const txt = await kp.locator("body").innerText();
       const m = RAW.exec(txt.replace(/https?:\/\/\S+/g, ""));

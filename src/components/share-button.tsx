@@ -6,9 +6,10 @@ import { useT } from "./lang";
 
 /**
  * Share a product or ad. Phones get the native share sheet (WhatsApp, Instagram, …); browsers without
- * it get a small menu with WhatsApp and Copy link. `path` is site-relative, e.g. "/product/p_09".
+ * it get a small menu with WhatsApp and Copy link. `path` is site-relative, e.g. "/product/p_09";
+ * `label` replaces the visible "Share" text and `text` the message that goes with the link.
  */
-export function ShareButton({ path, title, className, variant = "outline" }: { path: string; title: string; className?: string; variant?: "outline" | "overlay" }) {
+export function ShareButton({ path, title, className, variant = "outline", label, text: shareText }: { path: string; title: string; className?: string; variant?: "outline" | "overlay"; label?: string; text?: string }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -25,7 +26,7 @@ export function ShareButton({ path, title, className, variant = "outline" }: { p
   }, [open]);
 
   const url = () => new URL(path, window.location.origin).toString();
-  const text = t("share.text", { title });
+  const text = shareText ?? t("share.text", { title });
 
   async function share() {
     const data = { title, text, url: url() };
@@ -46,7 +47,7 @@ export function ShareButton({ path, title, className, variant = "outline" }: { p
     <div ref={box} className={cn("relative", className)}>
       <button type="button" onClick={share} aria-haspopup="menu" aria-expanded={open} aria-label={variant === "overlay" ? t("share.button") : undefined} className={base}>
         <Share2 className={variant === "overlay" ? "size-5" : "size-4"} aria-hidden />
-        {variant === "outline" && t("share.button")}
+        {variant === "outline" && (label ?? t("share.button"))}
       </button>
       {open && (
         <div role="menu" className={cn("pop absolute z-50 w-52 rounded-xl border border-line bg-surface p-1.5 text-fg shadow-xl", variant === "overlay" ? "bottom-0 right-14" : "bottom-full right-0 mb-2")}>
