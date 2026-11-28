@@ -6,7 +6,9 @@ import { ShareButton } from "@/components/share-button";
 import { CompareButton } from "@/components/compare";
 import { DeliveryCheck } from "@/components/delivery-check";
 import { notFound } from "next/navigation";
-import { getProduct, getSeller, isVisible, priceCart, publicReviews } from "@/lib/store";
+import { getProduct, getSeller, isVisible, liveProducts, priceCart, publicReviews } from "@/lib/store";
+import { goesWellWith } from "@/lib/suggest";
+import { ProductCard } from "@/components/product-card";
 import { accountName, getSession } from "@/lib/session";
 import { ReviewsSection } from "@/components/reviews";
 import { Stars } from "@/components/stars";
@@ -48,6 +50,7 @@ export default async function ProductPage({ params }: { params: P }) {
   const L = s.lang;
   const hi = L === "hi";
   const statusLabel = hi && DICT[`status.${p.status}`] ? t(`status.${p.status}`, L) : p.status;
+  const related = isVisible(p) ? goesWellWith(p, liveProducts()) : [];
   // Same delivery estimate the cart and checkout show (read-only pricing of this one item).
   const etaAt = p.stock > 0 ? priceCart([{ productId: p.id, qty: 1 }]).groups[0]?.etaAt : undefined;
   const eta = etaAt ? new Date(etaAt).toLocaleDateString(hi ? "hi-IN-u-nu-latn" : "en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
@@ -91,6 +94,12 @@ export default async function ProductPage({ params }: { params: P }) {
         </details>
       </div>
     </div>
+    {related.length > 0 && (
+      <section aria-labelledby="related-title" className="space-y-4">
+        <h2 id="related-title" className="text-base font-semibold tracking-tight">{t("browse.related.title", L)}</h2>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{related.map((q) => <ProductCard key={q.id} p={q} lang={L} defer />)}</div>
+      </section>
+    )}
     <StickyBuyBar targetId="buy-box" id={p.id} stock={p.stock} price={formatINR(p.price)} title={hi ? p.titleHi : p.title} />
     <RecordView item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />
     <ReviewsSection p={p} canReview={s.role === "customer" && isVisible(p)} mine={p.reviews.find((r) => r.customerId === s.customerId)} defaultName={s.role === "customer" ? accountName(s.role, s.sellerId) : ""} lang={L} />

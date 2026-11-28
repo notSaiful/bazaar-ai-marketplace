@@ -12,6 +12,7 @@ import { SearchBox } from "@/components/search-box";
 import { CategoryChips } from "@/components/category-chips";
 import { ProductCard } from "@/components/product-card";
 import { DeferredArt } from "@/components/deferred-art";
+import { GIFT_OCCASIONS } from "@/lib/suggest";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
@@ -66,6 +67,18 @@ export default async function Home() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
           {popular.map((p, i) => (i < 4 ? <div key={p.id}><ProductCard p={p} lang={s.lang} eager={i < 2} defer={i >= 2} /></div> : <div key={p.id} data-reveal style={d((i % 4) * 80)}><ProductCard p={p} lang={s.lang} defer /></div>))}
         </div>
+      </section>
+
+      {/* Gift finder shortcuts */}
+      <section aria-labelledby="gifts">
+        <SectionHead id="gifts" title={t("browse.gift.find", s.lang)} href="/gifts" cta={t("browse.gift.seeAll", s.lang)} />
+        <nav aria-label={t("browse.gift.occasions", s.lang)} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {GIFT_OCCASIONS.map((o) => (
+            <Link prefetch={false} key={o.slug} href={`/gifts?for=${o.slug}`} className="flex h-11 shrink-0 items-center gap-2 rounded-full border border-line bg-surface px-4 text-sm font-medium transition hover:bg-surface2">
+              <span aria-hidden>{o.emoji}</span>{t(`browse.gift.${o.slug}`, s.lang)}
+            </Link>
+          ))}
+        </nav>
       </section>
 
       <RecentlyViewed />

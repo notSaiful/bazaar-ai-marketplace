@@ -68,6 +68,26 @@ export const browse: Dict = {
   "browse.wish.saveAll": { en: "Save all to my wishlist", hi: "सब मेरी विशलिस्ट में सेव करें" },
   "browse.wish.savedAll": { en: "Saved to your wishlist", hi: "आपकी विशलिस्ट में सेव हो गया" },
 
+  // Gift finder
+  "browse.gift.title": { en: "Gift finder", hi: "गिफ़्ट खोजें" },
+  "browse.gift.sub": { en: "Pick who it's for or the occasion. Prices and stock are live.", hi: "किसके लिए या कौन-सा मौका है, चुनें। कीमत और स्टॉक लाइव हैं।" },
+  "browse.gift.find": { en: "Find a gift", hi: "तोहफ़ा ढूँढें" },
+  "browse.gift.all": { en: "All gifts", hi: "सभी गिफ़्ट" },
+  "browse.gift.seeAll": { en: "Open gift finder", hi: "गिफ़्ट खोजें खोलें" },
+  "browse.gift.count": { en: "{n} gift ideas", hi: "{n} गिफ़्ट सुझाव" },
+  "browse.gift.empty": { en: "No gift ideas here right now", hi: "अभी यहाँ कोई गिफ़्ट सुझाव नहीं" },
+  "browse.gift.occasions": { en: "Gift occasions", hi: "गिफ़्ट के मौके" },
+  "browse.gift.mom": { en: "For mom", hi: "माँ के लिए" },
+  "browse.gift.dad": { en: "For dad", hi: "पापा के लिए" },
+  "browse.gift.brother": { en: "For brother", hi: "भाई के लिए" },
+  "browse.gift.diwali": { en: "Diwali", hi: "दिवाली" },
+  "browse.gift.wedding": { en: "Wedding", hi: "शादी" },
+  "browse.gift.home": { en: "Housewarming", hi: "गृहप्रवेश" },
+  "browse.gift.under1000": { en: "Under ₹1,000", hi: "₹1,000 से कम" },
+
+  // Goes well with (product page)
+  "browse.related.title": { en: "Goes well with", hi: "इसके साथ अच्छा लगेगा" },
+
   // Install as an app
   "browse.install": { en: "Install the app", hi: "ऐप इंस्टॉल करें" },
 

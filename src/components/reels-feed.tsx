@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
-import { Check, ChevronDown, ChevronUp, Heart, Pause, Play, ShoppingBag, Star, Store, Volume2, VolumeX } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, Heart, Pause, Play, ShoppingBag, Star, Store, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAfterLoad } from "@/lib/use-after-load";
 import { useT } from "./lang";
@@ -38,7 +38,8 @@ const fab = "grid size-11 place-items-center rounded-full bg-black/40 text-white
  * Category chips filter the feed; tap pauses, double-tap saves to the wishlist; on desktop a side panel
  * shows the product in the current ad.
  */
-export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories: FeedCategory[] }) {
+/** `shop`: the feed is showing one shop's ads (from its shop page); `startIndex`: open at this ad. */
+export function ReelsFeed({ items, categories, shop, startIndex = 0 }: { items: FeedItem[]; categories: FeedCategory[]; shop?: { id: string; name: string }; startIndex?: number }) {
   const t = useT();
   const box = useRef<HTMLDivElement>(null);
   const vids = useRef<Map<number, HTMLVideoElement>>(new Map());
@@ -46,7 +47,11 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
   // The side panel exists only on desktop; phones never build it.
   const desktop = useSyncExternalStore(subscribeMD, () => matchMedia(MD).matches, () => false);
   const [cat, setCat] = useState("");
-  const [active, setActive] = useState(0);
+  const [active, setActive] = useState(startIndex);
+  // Opened at a particular ad (a shop page tile): jump straight there.
+  useEffect(() => {
+    if (startIndex && box.current) box.current.scrollTo({ top: startIndex * box.current.clientHeight });
+  }, [startIndex]);
   const [muted, setMuted] = useState(true);
   /**
    * null = default: always autoplay (muted). Shoppers asked for no play button, so this ignores the
@@ -183,7 +188,8 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
     else if (e.key === "m") setMuted((m) => !m);
   };
 
-  const chips = [{ slug: "", name: t("shop.all") }, ...categories];
+  // Category chips only make sense with more than one category.
+  const chips = categories.length > 1 ? [{ slug: "", name: t("shop.all") }, ...categories] : [];
   return (
     <div className="relative md:mx-auto md:max-w-[1080px]">
       {/* Phone: title + chips float over the video. Desktop: a row above the player. */}
@@ -192,8 +198,13 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
           {t("samples.title")}
           <span aria-hidden className="text-sm font-medium tabular-nums text-white/80">{Math.min(active + 1, shown.length)} / {shown.length}</span>
         </p>
-        {categories.length > 1 && (
+        {(categories.length > 1 || shop) && (
           <div role="group" aria-label={t("samples.filter")} className="no-scrollbar pointer-events-auto -mx-4 mt-2 flex gap-2 overflow-x-auto px-4 md:mx-0 md:mt-0 md:justify-center md:px-0">
+            {shop && (
+              <Link prefetch={false} href="/samples" aria-label={`${t("samples.fromShop", { shop: shop.name })}. ${t("samples.showAll")}`} className="flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white px-3.5 text-sm font-medium text-black md:bg-accent md:text-accent-fg">
+                {t("samples.fromShop", { shop: shop.name })}<X className="size-3.5" aria-hidden />
+              </Link>
+            )}
             {chips.map((c) => {
               const on = c.slug === cat;
               return (
@@ -227,9 +238,9 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
         >
           {shown.map((it, i) => {
             const near = mediaReady && (i === active || i === active + 1) && !missing[it.id];
-            // Only the first ad's images load with the page; the next ad's poster and thumbnail wait for
+            // Only the opening ad's images load with the page; the next ad's poster and thumbnail wait for
             // mediaReady, so nothing competes with the first screen.
-            const images = i === 0 || mediaReady;
+            const images = i === startIndex || mediaReady;
             // Far-away ads are just an empty, snap-able slide until the viewer gets close.
             // Before mediaReady only the first screen is built; the next ad fills in right after load.
             if (Math.abs(i - active) > 1 || (!mediaReady && i !== active)) {
@@ -254,7 +265,7 @@ export function ReelsFeed({ items, categories }: { items: FeedItem[]; categories
               >
                 {/* Poster: always rendered underneath; the first one is the LCP image. */}
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                {images && <img src={it.poster} alt="" width={540} height={960} loading={i === 0 ? "eager" : "lazy"} fetchPriority={i === 0 ? "high" : undefined} decoding={i === 0 ? "sync" : "async"} className="absolute inset-0 h-full w-full object-cover" />}
+                {images && <img src={it.poster} alt="" width={540} height={960} loading={i === startIndex ? "eager" : "lazy"} fetchPriority={i === startIndex ? "high" : undefined} decoding={i === startIndex ? "sync" : "async"} className="absolute inset-0 h-full w-full object-cover" />}
                 {near && (
                   <video
                     ref={(el) => { if (el) vids.current.set(i, el); else vids.current.delete(i); }}

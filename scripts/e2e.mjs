@@ -581,6 +581,48 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await fc2.close();
 }
 
+/* 6j. Gift finder, Goes well with, shop Samples row */
+{
+  const gc2 = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await gc2.addInitScript(() => localStorage.setItem("bz_tour_done", "1"));
+  const gp2 = await gc2.newPage();
+  gp2.on("pageerror", (e) => errors.push("gifts pageerror: " + e.message));
+  await gp2.goto(A + "/");
+  await gp2.getByRole("navigation", { name: "Gift occasions" }).getByRole("link", { name: "For dad" }).click();
+  await gp2.waitForURL(/\/gifts\?for=dad/, { timeout: 10000 }).catch(() => {});
+  ok("gifts: home 'Find a gift' opens the gift finder for that occasion", /\/gifts\?for=dad/.test(gp2.url()) && (await gp2.locator("main article").count()) > 0, gp2.url().replace(A, ""));
+  await gp2.getByRole("link", { name: "Diwali" }).click();
+  await gp2.waitForURL(/for=diwali/, { timeout: 10000 }).catch(() => {});
+  const gtext = await gp2.locator("main").innerText();
+  ok("gifts: Diwali shows festive ideas (brass diyas) with a count", /Brass Diya Set of 6/.test(gtext) && /\d+ gift ideas/.test(gtext));
+
+  await gp2.goto(A + "/product/p_09");
+  const rel = gp2.locator("section[aria-labelledby='related-title']");
+  const relText = await rel.innerText().catch(() => "");
+  ok("related: product page shows 'Goes well with' (pooja thali next to diyas)", /Goes well with/.test(relText) && /Brass Pooja Thali Set/.test(relText) && (await rel.locator("article").count()) === 4);
+
+  await gp2.goto(A + "/store/s_ghar");
+  const shopAds = gp2.locator("section[aria-labelledby='shop-ads']");
+  const tiles = shopAds.getByRole("link");
+  ok("shop page: 'Samples from Ghar Sajawat' lists the shop's ads", (await tiles.count()) >= 2 && /Samples from Ghar Sajawat/.test(await shopAds.innerText()));
+  await gc2.close();
+
+  const sc3 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const sp3 = await sc3.newPage();
+  sp3.on("pageerror", (e) => errors.push("shop samples pageerror: " + e.message));
+  await sp3.goto(A + "/store/s_ghar");
+  await sp3.locator("section[aria-labelledby='shop-ads']").getByRole("link").nth(1).click();
+  await sp3.waitForURL(/\/samples\?shop=s_ghar&ad=ad_\d+/, { timeout: 10000 }).catch(() => {});
+  await sp3.waitForTimeout(1200);
+  const labels = (await sp3.locator("[aria-roledescription=slide]").evaluateAll((ss) => ss.map((s) => s.getAttribute("aria-label")))).filter((l) => /^Ad \d+ of/.test(l ?? ""));
+  const atSecond = await sp3.evaluate(() => { const r = document.querySelector("[aria-roledescription=carousel]"); return r.scrollTop > r.clientHeight * 0.5; });
+  ok("shop page: a tile opens Samples with only that shop's ads, at the tapped ad", labels.length >= 2 && labels.every((l) => /Ghar Sajawat/.test(l)) && atSecond, `n=${labels.length} atSecond=${atSecond}`);
+  await sp3.getByRole("link", { name: /From Ghar Sajawat/ }).click();
+  await sp3.waitForURL(/\/samples$/, { timeout: 10000 }).catch(() => {});
+  ok("shop page: 'From Ghar Sajawat ✕' goes back to all ads", /\/samples$/.test(sp3.url()) && (await sp3.locator("[aria-roledescription=slide]").count()) > labels.length + 1);
+  await sc3.close();
+}
+
 /* 6e. No raw translation keys on screen (English and Hindi) */
 {
   const kc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -589,7 +631,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   const hits = [];
   for (const lang of ["en", "hi"]) {
     await kc.request.post(A + `/api/role?role=customer&lang=${lang}`);
-    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18", "/wishlist/shared?ids=p_09,p_18"]) {
+    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18", "/wishlist/shared?ids=p_09,p_18", "/gifts", "/gifts?for=mom", "/store/s_ghar"]) {
       await kp.goto(A + path);
       const txt = await kp.locator("body").innerText();
       const m = RAW.exec(txt.replace(/https?:\/\/\S+/g, ""));
