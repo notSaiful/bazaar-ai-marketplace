@@ -1,6 +1,6 @@
 import type { Dict } from "../i18n-core";
 
-/** Recently viewed, photo zoom, quick view, recent/trending searches, compare, save for later. */
+/** Recently viewed, photo zoom, quick view, recent/trending searches, compare, save for later, delivery date, offline banner. */
 export const browse: Dict = {
   "browse.recent.title": { en: "Recently viewed", hi: "हाल ही में देखे गए" },
   "browse.recent.clear": { en: "Clear", hi: "हटाएँ" },
@@ -48,4 +48,17 @@ export const browse: Dict = {
   "browse.saved.move": { en: "Move to cart", hi: "कार्ट में डालें" },
   "browse.saved.moveLabel": { en: "Move {title} to cart", hi: "{title} को कार्ट में डालें" },
   "browse.saved.removeLabel": { en: "Remove {title} from saved items", hi: "{title} को रखे गए सामान से हटाएँ" },
+
+  // Delivery date on the product page
+  "browse.delivery.check": { en: "Check delivery date", hi: "डिलीवरी की तारीख़ देखें" },
+  "browse.delivery.pincode": { en: "Pincode", hi: "पिनकोड" },
+  "browse.delivery.go": { en: "Check", hi: "देखें" },
+  "browse.delivery.change": { en: "Change", hi: "बदलें" },
+  "browse.delivery.byTo": { en: "Delivery by {date} to {pin}", hi: "{pin} पर {date} तक डिलीवरी" },
+  "browse.delivery.no": { en: "Sorry, we don't deliver to {pin} yet", hi: "माफ़ करें, हम अभी {pin} पर डिलीवरी नहीं करते" },
+  "browse.delivery.invalid": { en: "Enter a valid 6-digit pincode", hi: "सही 6 अंकों का पिनकोड डालें" },
+
+  // Connection
+  "browse.offline": { en: "You're offline. Some things may not load until you reconnect.", hi: "आप ऑफ़लाइन हैं। दोबारा कनेक्ट होने तक कुछ चीज़ें लोड नहीं हो सकतीं।" },
+  "browse.online": { en: "Back online", hi: "फिर से ऑनलाइन" },
 };

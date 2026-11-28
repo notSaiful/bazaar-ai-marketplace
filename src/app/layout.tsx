@@ -14,7 +14,7 @@ import { sideNavData } from "@/lib/nav";
 import { getWishlistIds } from "@/lib/wishlist";
 import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
-import { DeferredClock, DeferredShopUI } from "@/components/deferred-ui";
+import { DeferredClock, DeferredOffline, DeferredShopUI } from "@/components/deferred-ui";
 import { TourStartButton } from "@/components/tour-start-button";
 import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
@@ -74,6 +74,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {shop && <AssistantBoundary><AssistantLazy aiLive={aiEnabled()} /></AssistantBoundary>}
           {shop && <BottomNav />}
           {shop && <DeferredShopUI />}
+          <DeferredOffline />
           <CartDrawer />
           <RevealObserver />
           </WishlistProvider>

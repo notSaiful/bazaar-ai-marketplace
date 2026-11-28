@@ -4,8 +4,9 @@ import { StickyBuyBar } from "@/components/sticky-buy-bar";
 import { RecentlyViewed, RecordView } from "@/components/recently-viewed";
 import { ShareButton } from "@/components/share-button";
 import { CompareButton } from "@/components/compare";
+import { DeliveryCheck } from "@/components/delivery-check";
 import { notFound } from "next/navigation";
-import { getProduct, getSeller, isVisible, publicReviews } from "@/lib/store";
+import { getProduct, getSeller, isVisible, priceCart, publicReviews } from "@/lib/store";
 import { accountName, getSession } from "@/lib/session";
 import { ReviewsSection } from "@/components/reviews";
 import { Stars } from "@/components/stars";
@@ -47,6 +48,9 @@ export default async function ProductPage({ params }: { params: P }) {
   const L = s.lang;
   const hi = L === "hi";
   const statusLabel = hi && DICT[`status.${p.status}`] ? t(`status.${p.status}`, L) : p.status;
+  // Same delivery estimate the cart and checkout show (read-only pricing of this one item).
+  const etaAt = p.stock > 0 ? priceCart([{ productId: p.id, qty: 1 }]).groups[0]?.etaAt : undefined;
+  const eta = etaAt ? new Date(etaAt).toLocaleDateString(hi ? "hi-IN-u-nu-latn" : "en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
   return (
     <div className="space-y-16">
     <div data-fly-root className="grid gap-10 md:grid-cols-2">
@@ -76,6 +80,7 @@ export default async function ProductPage({ params }: { params: P }) {
           <AddToCart id={p.id} stock={p.stock} className="h-12 flex-1" />
           <ShareButton path={`/product/${p.id}`} title={hi ? p.titleHi : p.title} />
         </div>
+        {eta && s.role === "customer" && <DeliveryCheck eta={eta} />}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="pt-2 text-sm text-muted">{t("shop.product.delivery", L, { city: seller.city })}</p>
           {s.role === "customer" && <CompareButton item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />}

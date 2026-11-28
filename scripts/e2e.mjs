@@ -485,6 +485,37 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await mc.close();
 }
 
+/* 6h. Delivery date by pincode, offline banner */
+{
+  const yc = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const yp = await yc.newPage();
+  yp.on("pageerror", (e) => errors.push("delivery pageerror: " + e.message));
+  await yp.goto(A + "/product/p_09");
+  const box = yp.locator("[data-delivery]");
+  await box.getByLabel("Check delivery date").fill("12");
+  await box.getByRole("button", { name: "Check" }).click();
+  ok("delivery: a short pincode is rejected with a message", await box.getByText("Enter a valid 6-digit pincode").isVisible());
+  await box.getByLabel("Check delivery date").fill("411045");
+  await box.getByRole("button", { name: "Check" }).click();
+  const okText = await box.innerText();
+  ok("delivery: a good pincode shows the delivery date (same as the cart)", /Delivery by \w{3}, \d{1,2} \w{3} to 411045/.test(okText), okText.replace(/\s+/g, " ").slice(0, 60));
+  await yp.goto(A + "/product/p_18");
+  ok("delivery: the pincode is remembered on other products", /to 411045/.test(await yp.locator("[data-delivery]").innerText()));
+  await yp.locator("[data-delivery]").getByRole("button", { name: "Change" }).click();
+  await yp.locator("[data-delivery]").getByLabel("Check delivery date").fill("190001");
+  await yp.locator("[data-delivery]").getByRole("button", { name: "Check" }).click();
+  ok("delivery: an unserviceable pincode says so", /don't deliver to 190001/.test(await yp.locator("[data-delivery]").innerText()));
+
+  await yp.goto(A + "/");
+  await yp.waitForTimeout(1500); // the banner loads after the page
+  await yc.setOffline(true);
+  const offBanner = yp.getByRole("status").filter({ hasText: "You're offline" });
+  ok("offline: a banner appears when the connection drops", await offBanner.waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+  await yc.setOffline(false);
+  ok("offline: 'Back online' shows when it returns", await yp.getByRole("status").filter({ hasText: "Back online" }).waitFor({ timeout: 5000 }).then(() => true).catch(() => false));
+  await yc.close();
+}
+
 /* 6e. No raw translation keys on screen (English and Hindi) */
 {
   const kc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
