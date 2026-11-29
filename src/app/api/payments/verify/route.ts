@@ -1,15 +1,11 @@
 import { NextResponse } from "next/server";
-import { capturePayment } from "@/lib/store";
-import { verifyCheckoutSignature } from "@/lib/razorpay";
+import { confirmCheckoutPayment } from "@/lib/webhook";
 import { beginMutation, persistState } from "@/lib/persist";
 
 export const dynamic = "force-dynamic";
 export async function POST(req: Request) {
   await beginMutation();
-  const b = (await req.json().catch(() => ({}))) as { groupId?: string; razorpay_order_id?: string; razorpay_payment_id?: string; razorpay_signature?: string };
-  if (!b.groupId || !b.razorpay_order_id || !b.razorpay_payment_id || !b.razorpay_signature || !verifyCheckoutSignature(b.razorpay_order_id, b.razorpay_payment_id, b.razorpay_signature))
-    return NextResponse.json({ error: "Invalid signature" }, { status: 400 });
-  const r = capturePayment(b.groupId, b.razorpay_payment_id);
+  const r = confirmCheckoutPayment((await req.json().catch(() => ({}))) as Parameters<typeof confirmCheckoutPayment>[0]);
   await persistState();
-  return NextResponse.json(r);
+  return NextResponse.json(r.body, { status: r.status });
 }

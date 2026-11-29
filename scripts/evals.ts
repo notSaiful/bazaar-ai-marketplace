@@ -19,7 +19,7 @@ import { DICT, clientMessages, t as tr } from "../src/lib/i18n";
 import { collectClientKeys, render as renderClientKeys, OUT as CLIENT_KEYS_FILE } from "./client-keys";
 import { readFileSync } from "node:fs";
 import * as S from "../src/lib/store";
-import { handleRazorpayWebhook, emitMockEvent } from "../src/lib/webhook";
+import { handleRazorpayWebhook, emitMockEvent, confirmCheckoutPayment } from "../src/lib/webhook";
 import { buyerGroupView } from "../src/lib/buyer-views";
 import { z } from "zod";
 import { generateStructured, registerPrompt, resetOllamaCache, type Env as AiEnv } from "../src/lib/ai/structured";
@@ -82,7 +82,7 @@ const buyer = { customerId: "t", customerName: "Test Buyer", phone: "9999999999"
   const noSig = handleRazorpayWebhook("{}", null);
   check(g, "missing signature rejected", noSig.status === 401);
   const body = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_other", notes: { group_id: c.group.id } } } } });
-  const second = handleRazorpayWebhook(body, hmac(body, WEBHOOK_SECRET()));
+  const second = handleRazorpayWebhook(body, hmac(body, WEBHOOK_SECRET()!));
   check(g, "second payment id for an already-paid group is not applied", "error" in (second.body as object));
 
   // refund seller B (ghar) in full: PRD scenario B
@@ -680,6 +680,58 @@ pending.push((async () => {
   check(g, "default limits keep paid AI off (no env, no spend)", !limitsFromEnv({}).paidEnabled && limitsFromEnv({}).dailyBudgetUsd === 0 && Number.isNaN(estimateCostUsd(limitsFromEnv({}), 100, 100)));
   resetOllamaCache(); resetUsage();
 })());
+
+/* ---- payment security: forged webhooks, replayed signatures, free "mock" payments ---- */
+{
+  const g = "payment-security";
+  const saved = { id: process.env.RAZORPAY_KEY_ID, secret: process.env.RAZORPAY_KEY_SECRET, wh: process.env.RAZORPAY_WEBHOOK_SECRET };
+  const restore = () => { for (const [k, v] of [["RAZORPAY_KEY_ID", saved.id], ["RAZORPAY_KEY_SECRET", saved.secret], ["RAZORPAY_WEBHOOK_SECRET", saved.wh]] as const) { if (v === undefined) delete process.env[k]; else process.env[k] = v; } };
+  const prods = S.liveProducts().filter((p) => p.stock > 6);
+  const mkGroup = (sid: string, qty: number, rzId: string) => {
+    const c = S.createCheckout({ ...buyer, customerId: "cust_paysec", lines: [{ productId: prods.find((p) => p.sellerId === sid)!.id, qty }] });
+    if ("error" in c) throw new Error(c.error);
+    S.db().groups.find((x) => x.id === c.group.id)!.razorpayOrderId = rzId;
+    return c.group;
+  };
+  const status = (id: string) => S.db().groups.find((x) => x.id === id)!.status;
+  try {
+    process.env.RAZORPAY_KEY_ID = "rzp_test_dummy"; process.env.RAZORPAY_KEY_SECRET = "key_secret_dummy"; delete process.env.RAZORPAY_WEBHOOK_SECRET;
+    check(g, "with real keys and no webhook secret there is no fallback secret", WEBHOOK_SECRET() === null);
+    const victim = mkGroup("s_rangrez", 2, "order_VICTIM");
+    const evt = (extra: object = {}, order = "order_VICTIM") => JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_forged", order_id: order, notes: { group_id: victim.id }, ...extra } } } });
+    const forged = evt({ amount: victim.total });
+    check(g, "a webhook signed with the public demo secret is rejected", handleRazorpayWebhook(forged, hmac(forged, "demo_webhook_secret")).status === 401 && status(victim.id) === "pending_payment");
+    const mockTry = emitMockEvent("payment.captured", victim.id, "pay_mock_free");
+    check(g, "the mock gateway cannot mark an order paid once real keys exist", mockTry.status === 403 && status(victim.id) === "pending_payment");
+
+    process.env.RAZORPAY_WEBHOOK_SECRET = "whsec_real_dummy";
+    const sign = (b: string) => hmac(b, "whsec_real_dummy");
+    const low = evt({ amount: victim.total - 1 });
+    check(g, "a correctly signed webhook with the wrong amount is rejected", handleRazorpayWebhook(low, sign(low)).status === 400 && status(victim.id) === "pending_payment");
+    const noAmt = evt({});
+    check(g, "with real keys a captured event without an amount is rejected", handleRazorpayWebhook(noAmt, sign(noAmt)).status === 400 && status(victim.id) === "pending_payment");
+    const otherOrder = JSON.stringify({ event: "payment.captured", payload: { payment: { entity: { id: "pay_x", order_id: "order_ATTACKER", amount: victim.total, notes: { group_id: victim.id } } } } });
+    check(g, "a webhook for a different gateway order id is rejected", handleRazorpayWebhook(otherOrder, sign(otherOrder)).status === 400 && status(victim.id) === "pending_payment");
+    const good = evt({ amount: victim.total });
+    check(g, "the genuine signed event with the right amount and order is accepted once", handleRazorpayWebhook(good, sign(good)).status === 200 && status(victim.id) === "paid");
+
+    // replayed checkout signature: pay a cheap order, reuse that signature against an expensive group
+    const cheap = mkGroup("s_ghar", 1, "order_CHEAP");
+    const expensive = mkGroup("s_volt", 3, "order_EXPENSIVE");
+    const sigCheap = hmac("order_CHEAP|pay_cheap", "key_secret_dummy");
+    const replay = confirmCheckoutPayment({ groupId: expensive.id, razorpay_order_id: "order_CHEAP", razorpay_payment_id: "pay_cheap", razorpay_signature: sigCheap });
+    check(g, "a valid signature from a cheap order cannot capture a different group", replay.status === 400 && status(expensive.id) === "pending_payment");
+    const forgedSig = confirmCheckoutPayment({ groupId: cheap.id, razorpay_order_id: "order_CHEAP", razorpay_payment_id: "pay_cheap", razorpay_signature: "0".repeat(64) });
+    check(g, "a forged checkout signature is rejected", forgedSig.status === 400 && status(cheap.id) === "pending_payment");
+    const ok = confirmCheckoutPayment({ groupId: cheap.id, razorpay_order_id: "order_CHEAP", razorpay_payment_id: "pay_cheap", razorpay_signature: sigCheap });
+    check(g, "the genuine pair for its own group captures it", ok.status === 200 && status(cheap.id) === "paid");
+    S.failPayment(expensive.id);
+  } finally { restore(); }
+  // keyless demo mode still works exactly as before
+  const demo = mkGroup("s_rangrez", 1, "order_x");
+  S.db().groups.find((x) => x.id === demo.id)!.razorpayOrderId = undefined; // keyless checkout never creates a gateway order
+  check(g, "without real keys the demo gateway still captures (demo behaviour preserved)", emitMockEvent("payment.captured", demo.id, "pay_mock_demo").status === 200 && status(demo.id) === "paid");
+}
 
 /* ---- final reconciliation after everything above ---- */
 {

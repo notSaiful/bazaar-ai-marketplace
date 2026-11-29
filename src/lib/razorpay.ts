@@ -6,7 +6,12 @@
 import crypto from "node:crypto";
 
 export const razorpayConfigured = () => !!process.env.RAZORPAY_KEY_ID && !!process.env.RAZORPAY_KEY_SECRET;
-export const WEBHOOK_SECRET = () => process.env.RAZORPAY_WEBHOOK_SECRET || "demo_webhook_secret";
+/**
+ * Webhook signing secret. With real Razorpay keys configured there is NO fallback: a missing secret means every webhook is
+ * rejected. The public demo secret exists only for the keyless mock gateway (it is in this repository, so it must never
+ * be accepted when real payments are possible).
+ */
+export const WEBHOOK_SECRET = (): string | null => process.env.RAZORPAY_WEBHOOK_SECRET || (razorpayConfigured() ? null : "demo_webhook_secret");
 
 export async function createRazorpayOrder(amountPaise: number, receipt: string) {
   if (!razorpayConfigured()) return null;
@@ -24,8 +29,8 @@ export function hmac(body: string, secret: string) {
   return crypto.createHmac("sha256", secret).update(body).digest("hex");
 }
 
-export function verifySignature(body: string, signature: string | null, secret = WEBHOOK_SECRET()) {
-  if (!signature) return false;
+export function verifySignature(body: string, signature: string | null, secret: string | null = WEBHOOK_SECRET()) {
+  if (!signature || !secret) return false;
   const expected = Buffer.from(hmac(body, secret));
   const got = Buffer.from(signature);
   return expected.length === got.length && crypto.timingSafeEqual(expected, got);

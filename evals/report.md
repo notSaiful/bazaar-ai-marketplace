@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T09:12:11.318Z · 188 checks · **188 passed, 0 failed**
+Generated 2026-11-29T09:14:52.085Z · 199 checks · **199 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -22,6 +22,7 @@ Generated 2026-11-29T09:12:11.318Z · 188 checks · **188 passed, 0 failed**
 | samples | 13 | 13 |
 | claude | 13 | 13 |
 | buyer-privacy | 9 | 9 |
+| payment-security | 11 | 11 |
 | ai-layer | 22 | 22 |
 
 All checks passed.
@@ -86,7 +87,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.28ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=5.99ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
@@ -130,7 +131,7 @@ All checks passed.
 - ✅ [listing] tiny/blank photo prompts a retake
 - ✅ [listing] draft has Hindi + English copy and a price hint, but no final price field
 - ✅ [persistence] replaying the mutation log on a fresh seed reproduces the exact state (18 logged actions)
-- ✅ [persistence] log fits the signed cookie budget (949 bytes in 1 cookie(s))
+- ✅ [persistence] log fits the signed cookie budget (959 bytes in 1 cookie(s))
 - ✅ [persistence] cookie round-trip returns the same log
 - ✅ [persistence] tampered cookie is rejected (ignored, never trusted)
 - ✅ [persistence] seed order ids are deterministic across cold starts (grp_seed_NN)
@@ -183,7 +184,18 @@ All checks passed.
 - ✅ [buyer-privacy] unknown order ids return null
 - ✅ [buyer-privacy] refund shows to the buyer as an amount only
 - ✅ [buyer-privacy] control: the internal order still carries commission (the DTO is what hides it)
-- ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (45 events)
+- ✅ [payment-security] with real keys and no webhook secret there is no fallback secret
+- ✅ [payment-security] a webhook signed with the public demo secret is rejected
+- ✅ [payment-security] the mock gateway cannot mark an order paid once real keys exist
+- ✅ [payment-security] a correctly signed webhook with the wrong amount is rejected
+- ✅ [payment-security] with real keys a captured event without an amount is rejected
+- ✅ [payment-security] a webhook for a different gateway order id is rejected
+- ✅ [payment-security] the genuine signed event with the right amount and order is accepted once
+- ✅ [payment-security] a valid signature from a cheap order cannot capture a different group
+- ✅ [payment-security] a forged checkout signature is rejected
+- ✅ [payment-security] the genuine pair for its own group captures it
+- ✅ [payment-security] without real keys the demo gateway still captures (demo behaviour preserved)
+- ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (48 events)
 - ✅ [claude] without a key the assistant is exactly the rules-based one
 - ✅ [claude] injection attempts and greetings never reach the model
 - ✅ [ai-layer] with no model available the deterministic sample is used and labelled mocked
