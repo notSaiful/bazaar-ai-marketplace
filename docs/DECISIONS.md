@@ -21,7 +21,7 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 
 **D-09 UI direction: stay minimal.** The owner's recorded feedback on this project (BRIEF.md, 2026-11-20) was "keep it MINIMALISTIC and EASY TO USE". The master brief asks for a premium, feature-rich platform. These pull in different directions. Until told otherwise, new modules (Growth Studio, finance views) follow the minimal design language: one primary action per page, advanced detail collapsed. Status: adopted provisionally, see D-10.
 
-**D-10 Questions only the owner can answer.**
+**D-10 Owner answers received 2026-11-29 (all questions below are resolved).** (1) Postgres source of truth: approved, phased, memory store kept behind an interface until parity is proven. (2) UI: premium minimalistic, keep existing design. (3) Payments: Razorpay sandbox first, provider abstraction, no claim of live split settlement. (4) No AI API key yet: build provider abstraction and spending controls, no unapproved paid calls. (5) Local commits approved on a dedicated branch, no push or deploy. Original questions:
 1. Approve D-04 (Postgres source of truth, Store port)? It is the single biggest change.
 2. Confirm D-09, or ask for a richer design.
 3. Payment provider for sandbox: Razorpay (connector present, needs authorization) or Cashfree. Marketplace split settlement needs provider approval either way.
@@ -36,3 +36,7 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 **D-13 Hosted migrations 0006-0008 were applied without a separate approval round.** All three are additive or logic-only, were dry-run in rolled-back transactions on the hosted project first, ran against empty tables, and are covered by regression tests. No data was dropped. Anything destructive (dropping columns or tables, rewriting data) still needs approval.
 
 **D-14 Privacy fix uses column grants plus split tables (not a rewrite of orders).** Keeps `capture_payment`, `refund_order` and the existing server code working while closing the leak; duplicates in the base tables are removed in a later cleanup once the Postgres adapter owns writes.
+
+**D-15 Parity gate for the Postgres migration.** Full "156 evals pass on Postgres" requires moving reads, search and analytics, which is later work. The gate for each phase is `npm run parity` (money path now), extended scenario by scenario, mutation-tested so a broken SQL rule is caught. Adapter switching happens behind a flag with memory as default until a phase passes.
+
+**D-16 AI default is non-paid.** Local Ollama is the only configured model provider; Anthropic and others are opt-in with an explicit enable flag, a key and a daily budget (see the AI layer).

@@ -34,5 +34,8 @@ Money is integer paise; server owns prices, stock and refunds; AI only proposes;
 - No variants, carts table, refunds table (partial refunds), shipments, returns, coupons, reviews table in SQL.
 - Images are generated illustrations or checked-in photos; uploads not durable except via the planned Supabase Storage flow in README.
 
-## Target (proposed, not started; needs approval, DECISIONS D-04)
+## Commerce port (added 2026-11-29, approved migration path)
+`src/lib/commerce/port.ts` defines `CommerceStore` (createCheckout, capturePayment, failPayment, advanceOrder, refundOrder, snapshot). `memory.ts` wraps the existing store; `postgres.ts` calls atomic SQL functions (migration 0009 and earlier) through a tiny `Sql` interface, so the same adapter runs on PGlite in tests and on Postgres in production. `scripts/commerce-parity.ts` is the gate: both adapters must produce identical state after every scenario. The app has **not** been switched to the port yet; call sites still use `store.ts`.
+
+## Target (approved; remaining work tracked in PROGRESS.md)
 `Store` interface with two adapters (in-memory log, Postgres). Server actions call the interface. Postgres adapter calls the existing SQL functions (`reserve_stock`, `capture_payment`, `advance_order`, `refund_order`) through the service role, with user-facing reads through RLS. Switch default after the eval suite passes on both. Growth Studio and further modules get their own folders under `src/modules/<domain>` rather than growing `store.ts`.

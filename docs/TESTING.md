@@ -4,11 +4,15 @@
 | Command | What it covers | Result |
 |---|---|---|
 | `npm run typecheck` | `tsc --noEmit` | pass |
-| `npm run lint` | ESLint (Next config) | 8 errors, pre-existing, UI hooks |
-| `npm run evals` | 156 checks: commission rounding, refund scenario, ledger balance, webhook signature/replay, last-unit stock race, failed-payment release, tenancy and transitions, Hinglish golden set, agent price/stock accuracy, injection/refusal sets, MCP flow, replay determinism, Samples, Claude fallbacks with a fake model. Writes `evals/report.md` | 156/156 pass |
-| `npm run build` | production build (runs `scripts/client-keys.ts` first) | pass |
-| `npm run e2e` | real-browser journeys on two production servers sharing only cookies (needs Chrome: `PORT=3101 npm start & PORT=3102 npm start & sleep 5 && npm run e2e`) | not run today; the archived PROGRESS file records 41/41 from the earlier QA round (date not stated there) |
-| `supabase/tests/rls_and_ledger.test.sql` | database-level RLS, tenant isolation, ledger integrity, stock | PASS (35 checks) on live project |
+| `npm run lint` | ESLint (Next config) | 0 errors, 0 warnings |
+| `npm run evals` | 166 checks: commission rounding, refund scenario, ledger balance, webhook signature/replay, last-unit stock race, failed-payment release, tenancy and transitions, buyer privacy and order ownership, Hinglish golden set, agent accuracy, injection/refusal sets, MCP flow, replay determinism, Samples, Claude fallbacks with a fake model. Writes `evals/report.md` | 166/166 pass |
+| `npm run build` | production build | pass |
+| `npm run e2e` | real-browser journeys on two production servers sharing only cookies (`SHARED_STATE=off PORT=3101 npm start & ... 3102`, then `npm run e2e`; needs Chrome) | 93/93 pass |
+| `npm run db:test` | migrations 0001-0009 on PGlite + `supabase/tests/*.test.sql` | PASS privacy (43), PASS rls_and_ledger (35) |
+| `npm run parity` | 16 scenarios through the memory and Postgres commerce adapters in lockstep; compares stock, order states, commission/payout, ledger rows, reconciliation | 16/16 |
+| Same SQL tests on hosted `bazaar-ai` (rolled back) | 43 + 35 | pass |
+
+Parity harness quality: it was mutation-tested. Removing the SQL stock clamp produced 4 failures. Changing commission rounding to `+ 4999` was first NOT detected (the scenarios never hit a half-paise boundary); boundary scenarios were added and the mutation is now caught.
 
 ## How to run the SQL test
 Run the file's contents in the Supabase SQL editor (or `execute_sql`) on a database with migrations 0001–0006. It always ends in a deliberate exception; the first line is `RESULT: PASS (n checks)` or `RESULT: FAIL (k of n)`, followed by one line per failed check. It rolls back all its data. Do not point it at a database where a rollback would be unacceptable.
@@ -16,4 +20,4 @@ Run the file's contents in the Supabase SQL editor (or `execute_sql`) on a datab
 Test-writing lessons from today: (1) JWT claims set with `set_config(..., true)` persist across `reset role`, so clear them before testing `anon` (a missed reset produced a false "anon sees orders"); (2) Postgres refuses `TRUNCATE` while deferred triggers are pending, flush with `set constraints all immediate`.
 
 ## Not tested yet
-Concurrent purchases on Postgres (the in-memory eval covers the last-unit race, the SQL function relies on row locks and CHECK but is not exercised in parallel); Supabase Auth flows; seller isolation through the HTTP/API layer on Postgres; accessibility and Lighthouse after recent UI changes; any live Razorpay or Anthropic call; anything in Growth Studio.
+Parallel purchases on a real Postgres (PGlite is single-connection); Supabase Auth flows (not built); seller isolation through HTTP on Postgres (app not switched yet); accessibility and Lighthouse after recent UI changes; any live Razorpay or AI-provider call; the CI workflow itself (needs a push); everything in Growth Studio.
