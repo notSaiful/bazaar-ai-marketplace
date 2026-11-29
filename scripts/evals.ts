@@ -21,6 +21,9 @@ import { readFileSync } from "node:fs";
 import * as S from "../src/lib/store";
 import { handleRazorpayWebhook, emitMockEvent } from "../src/lib/webhook";
 import { buyerGroupView } from "../src/lib/buyer-views";
+import { z } from "zod";
+import { generateStructured, registerPrompt, resetOllamaCache, type Env as AiEnv } from "../src/lib/ai/structured";
+import { limitsFromEnv, guard as aiGuard, recordUsage as aiRecord, resetUsage, spentToday, usageLog, estimateCostUsd, type AiLimits } from "../src/lib/ai/budget";
 
 const pending: Promise<void>[] = [];
 const results: { group: string; name: string; pass: boolean; detail?: string }[] = [];
@@ -577,6 +580,106 @@ const golden: [string, string[]][] = [
   const full = JSON.stringify(S.db().orders.find((o) => o.id === c.orders[0].id));
   check(g, "control: the internal order still carries commission (the DTO is what hides it)", /commission/.test(full));
 }
+
+/* ---- AI provider layer: spending control, structured output, usage tracking ---- */
+pending.push((async () => {
+  const g = "ai-layer";
+  const Out = z.object({ title: z.string().min(1), tags: z.array(z.string()).max(5) });
+  const P = registerPrompt({ id: "eval.listing", version: 3 });
+  const sample = () => ({ title: "Sample title", tags: ["demo"] });
+  const base = { feature: "eval", prompt: P, system: "Return JSON.", user: "Make a title.", schema: Out, sample };
+  type AiOver = Omit<Partial<AiEnv>, "limits"> & { limits?: Partial<AiLimits> };
+  const mk = (over: AiOver = {}): AiEnv => ({
+    limits: { ...limitsFromEnv({}), ...(over.limits ?? {}) }, ollamaUp: over.ollamaUp ?? (async () => false), anthropicKey: over.anthropicKey,
+    providerPref: over.providerPref ?? "auto", fetch: over.fetch,
+  });
+  const jsonFetch = (replies: string[], counter: { n: number; urls: string[]; bodies: string[] }, shape: "ollama" | "anthropic" = "ollama") =>
+    (async (url: unknown, init?: { body?: unknown }) => {
+      counter.n++; counter.urls.push(String(url)); counter.bodies.push(String(init?.body ?? ""));
+      const text = replies[Math.min(counter.n - 1, replies.length - 1)];
+      const body = shape === "ollama" ? { message: { content: text }, prompt_eval_count: 10, eval_count: 20 } : { content: [{ type: "text", text }], usage: { input_tokens: 1000, output_tokens: 500 } };
+      return new Response(JSON.stringify(body), { status: 200 });
+    }) as unknown as typeof fetch;
+  const ctr = () => ({ n: 0, urls: [] as string[], bodies: [] as string[] });
+
+  resetUsage();
+  // 1. nothing configured: deterministic sample, labelled mocked, no network
+  const r0 = await generateStructured({ ...base, env: mk() });
+  check(g, "with no model available the deterministic sample is used and labelled mocked", r0.ok && r0.meta.mocked && r0.meta.provider === "mock" && r0.data.title === "Sample title");
+
+  // 2. paid provider is blocked unless every condition holds, and the network is never touched when blocked
+  const c1 = ctr();
+  const blocked = (over: AiOver) => generateStructured({ ...base, env: mk({ providerPref: "anthropic", anthropicKey: "test-key", fetch: jsonFetch(['{"title":"x","tags":[]}'], c1, "anthropic"), ...over }) });
+  const b1 = await blocked({});
+  check(g, "paid provider refused when AI_PAID_ENABLED is not set", !b1.ok && b1.code === "paid_disabled" && c1.n === 0);
+  const b2 = await blocked({ limits: { paidEnabled: true } });
+  check(g, "paid provider refused with no daily budget", !b2.ok && b2.code === "no_budget" && c1.n === 0);
+  const b3 = await blocked({ limits: { paidEnabled: true, dailyBudgetUsd: 1 } });
+  check(g, "paid provider refused when token prices are not configured (spend could not be enforced)", !b3.ok && b3.code === "no_price" && c1.n === 0);
+  const b4 = await generateStructured({ ...base, env: mk({ providerPref: "anthropic", limits: { paidEnabled: true, dailyBudgetUsd: 1, priceInPerMTok: 3, priceOutPerMTok: 15 } }) });
+  check(g, "paid provider refused without an API key", !b4.ok && b4.code === "no_key");
+  check(g, "none of the blocked paid attempts reached the network", c1.n === 0);
+
+  // 3. allowed paid call: cost is computed from real token counts and counted against the budget
+  resetUsage();
+  const c2 = ctr();
+  const paidEnv = mk({ providerPref: "anthropic", anthropicKey: "test-key", fetch: jsonFetch(['{"title":"Paid","tags":["a"]}'], c2, "anthropic"), limits: { paidEnabled: true, dailyBudgetUsd: 0.01, priceInPerMTok: 3, priceOutPerMTok: 15, maxOutputTokens: 500 } });
+  const p1 = await generateStructured({ ...base, env: paidEnv });
+  const expectCost = (1000 * 3 + 500 * 15) / 1e6; // 0.0105
+  check(g, "an allowed paid call is made once and its cost comes from the reported tokens", p1.ok && c2.n === 1 && Math.abs(p1.meta.costUsd - expectCost) < 1e-9 && !p1.meta.mocked, `cost ${p1.ok ? p1.meta.costUsd : "n/a"}`);
+  check(g, "spend is tracked for the day", Math.abs(spentToday() - expectCost) < 1e-9);
+  const p2 = await generateStructured({ ...base, env: paidEnv });
+  check(g, "the next paid call is refused once the daily budget would be exceeded, without a request", !p2.ok && p2.code === "over_budget" && c2.n === 1);
+
+  // 4. local model (free): used in auto mode when reachable; JSON mode requested; usage recorded with prompt version
+  resetUsage();
+  const c3 = ctr();
+  const lo = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: jsonFetch(['Here you go: {"title":"Local","tags":["x"]} thanks'], c3) }) });
+  check(g, "auto mode uses the free local model when it is running; JSON is extracted from a chatty reply", lo.ok && lo.meta.provider === "ollama" && !lo.meta.mocked && lo.data.title === "Local" && c3.n === 1);
+  check(g, "the local request targets /api/chat, asks for JSON and turns thinking off", c3.urls[0].endsWith("/api/chat") && JSON.parse(c3.bodies[0]).format === "json" && JSON.parse(c3.bodies[0]).think === false);
+  // a model that rejects the think flag is retried once without it
+  let calls8 = 0; const bodies8: string[] = [];
+  const picky = (async (_u: unknown, init?: { body?: unknown }) => { calls8++; bodies8.push(String(init?.body)); return calls8 === 1 ? new Response("{}", { status: 400 }) : new Response(JSON.stringify({ message: { content: '{"title":"Ok","tags":[]}' } }), { status: 200 }); }) as unknown as typeof fetch;
+  const pk = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: picky }) });
+  check(g, "a model that rejects the think flag is retried once without it", pk.ok && calls8 === 2 && JSON.parse(bodies8[0]).think === false && !("think" in JSON.parse(bodies8[1])));
+  // a reasoning model that burns its budget thinking gives a clear, actionable error instead of "no JSON"
+  const thinker = (async () => new Response(JSON.stringify({ message: { content: "", thinking: "Thinking Process: ..." }, done_reason: "length" }), { status: 200 })) as unknown as typeof fetch;
+  const th = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: thinker }) });
+  check(g, "an empty reply from a model that only thought is reported with the cause and the fix", !th.ok && /thinking/.test(th.error) && /AI_MAX_OUTPUT_TOKENS/.test(th.error));
+  const rec = usageLog()[0];
+  check(g, "usage is recorded with provider, feature and prompt version, at zero cost", !!rec && rec.provider === "ollama" && rec.feature === "eval" && rec.promptId === "eval.listing" && rec.promptVersion === 3 && rec.costUsd === 0);
+
+  // 5. validation and a single repair attempt
+  const c4 = ctr();
+  const repaired = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: jsonFetch(['{"title":"","tags":[]}', '{"title":"Fixed","tags":["ok"]}'], c4) }) });
+  check(g, "invalid output is repaired with one retry that quotes the validation error", repaired.ok && repaired.meta.attempts === 2 && c4.n === 2 && /invalid/i.test(c4.bodies[1]));
+  const c5 = ctr();
+  const never = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: jsonFetch(['not json at all'], c5) }) });
+  check(g, "output that stays invalid fails cleanly after exactly two attempts", !never.ok && never.code === "invalid_output" && c5.n === 2);
+  const c6 = ctr();
+  const tooMany = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: jsonFetch(['{"title":"T","tags":["1","2","3","4","5","6"]}'], c6) }) });
+  check(g, "schema limits are enforced (too many tags is rejected)", !tooMany.ok && c6.n === 2);
+
+  // 6. failures: transport errors are not retried; timeouts are bounded; unregistered prompts are refused
+  let n7 = 0;
+  const boom = (async () => { n7++; throw new Error("connection refused"); }) as unknown as typeof fetch;
+  const t = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: boom }) });
+  check(g, "a transport error is not retried (no hidden extra spend) and reports the cause", !t.ok && n7 === 1 && /connection refused/.test(t.error));
+  const slow = ((_: unknown, init?: { signal?: AbortSignal }) => new Promise((_res, rej) => init?.signal?.addEventListener("abort", () => rej(new Error("aborted"))))) as unknown as typeof fetch;
+  const t0 = Date.now();
+  const to = await generateStructured({ ...base, env: mk({ ollamaUp: async () => true, fetch: slow, limits: { timeoutMs: 40 } }) });
+  check(g, "a slow model is cut off by the timeout", !to.ok && /timed out/.test(to.error) && Date.now() - t0 < 2000);
+  const unreg = await generateStructured({ ...base, prompt: { id: "eval.listing", version: 99 }, env: mk() });
+  check(g, "a prompt version that is not registered is refused", !unreg.ok && unreg.code === "unregistered_prompt");
+
+  // 7. rate limit applies to every provider
+  resetUsage();
+  const now = Date.now();
+  for (let i = 0; i < 3; i++) aiRecord({ at: now, provider: "ollama", model: "m", feature: "f", promptId: "p", promptVersion: 1, inputTokens: 0, outputTokens: 0, costUsd: 0, ok: true, mocked: false });
+  check(g, "the per-minute rate limit stops a free provider too", !aiGuard({ id: "ollama", paid: false }, { ...limitsFromEnv({}), perMinute: 3 }, 0).ok && aiGuard({ id: "ollama", paid: false }, { ...limitsFromEnv({}), perMinute: 4 }, 0).ok);
+  check(g, "default limits keep paid AI off (no env, no spend)", !limitsFromEnv({}).paidEnabled && limitsFromEnv({}).dailyBudgetUsd === 0 && Number.isNaN(estimateCostUsd(limitsFromEnv({}), 100, 100)));
+  resetOllamaCache(); resetUsage();
+})());
 
 /* ---- final reconciliation after everything above ---- */
 {

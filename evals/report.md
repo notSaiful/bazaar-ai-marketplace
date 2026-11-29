@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T08:58:21.222Z · 166 checks · **166 passed, 0 failed**
+Generated 2026-11-29T09:12:11.318Z · 188 checks · **188 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -22,6 +22,7 @@ Generated 2026-11-29T08:58:21.222Z · 166 checks · **166 passed, 0 failed**
 | samples | 13 | 13 |
 | claude | 13 | 13 |
 | buyer-privacy | 9 | 9 |
+| ai-layer | 22 | 22 |
 
 All checks passed.
 
@@ -85,7 +86,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=2.70ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.28ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
@@ -129,7 +130,7 @@ All checks passed.
 - ✅ [listing] tiny/blank photo prompts a retake
 - ✅ [listing] draft has Hindi + English copy and a price hint, but no final price field
 - ✅ [persistence] replaying the mutation log on a fresh seed reproduces the exact state (18 logged actions)
-- ✅ [persistence] log fits the signed cookie budget (958 bytes in 1 cookie(s))
+- ✅ [persistence] log fits the signed cookie budget (949 bytes in 1 cookie(s))
 - ✅ [persistence] cookie round-trip returns the same log
 - ✅ [persistence] tampered cookie is rejected (ignored, never trusted)
 - ✅ [persistence] seed order ids are deterministic across cold starts (grp_seed_NN)
@@ -185,10 +186,32 @@ All checks passed.
 - ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (45 events)
 - ✅ [claude] without a key the assistant is exactly the rules-based one
 - ✅ [claude] injection attempts and greetings never reach the model
+- ✅ [ai-layer] with no model available the deterministic sample is used and labelled mocked
+- ✅ [ai-layer] paid provider refused when AI_PAID_ENABLED is not set
 - ✅ [claude] model picks become cards with DB prices and a cart suggestion
+- ✅ [ai-layer] paid provider refused with no daily budget
 - ✅ [persistence] cart price API exposes no bank, GSTIN or commission fields (P1-4)
+- ✅ [ai-layer] paid provider refused when token prices are not configured (spend could not be enforced)
+- ✅ [ai-layer] paid provider refused without an API key
+- ✅ [ai-layer] none of the blocked paid attempts reached the network
 - ✅ [claude] errors, refusals and malformed output fall back to the rules-based assistant (fell back to rules (error) | fell back to rules (refusal) | fell back to rules (invalid))
 - ✅ [samples] media route serves video with Range support (200, 206, suffix range, 416) and 404s unknown keys (200,206,206,416,404,404)
+- ✅ [ai-layer] an allowed paid call is made once and its cost comes from the reported tokens (cost 0.0105)
+- ✅ [ai-layer] spend is tracked for the day
+- ✅ [ai-layer] the next paid call is refused once the daily budget would be exceeded, without a request
 - ✅ [claude] listing: Claude output is normalised and schema-checked (price range ordered, confidence clamped, no price set)
 - ✅ [claude] listing: invalid model output falls back to the demo draft
+- ✅ [ai-layer] auto mode uses the free local model when it is running; JSON is extracted from a chatty reply
+- ✅ [ai-layer] the local request targets /api/chat, asks for JSON and turns thinking off
 - ✅ [claude] ad captions: hashtags stripped; links or injection fall back to a template
+- ✅ [ai-layer] a model that rejects the think flag is retried once without it
+- ✅ [ai-layer] an empty reply from a model that only thought is reported with the cause and the fix
+- ✅ [ai-layer] usage is recorded with provider, feature and prompt version, at zero cost
+- ✅ [ai-layer] invalid output is repaired with one retry that quotes the validation error
+- ✅ [ai-layer] output that stays invalid fails cleanly after exactly two attempts
+- ✅ [ai-layer] schema limits are enforced (too many tags is rejected)
+- ✅ [ai-layer] a transport error is not retried (no hidden extra spend) and reports the cause
+- ✅ [ai-layer] a slow model is cut off by the timeout
+- ✅ [ai-layer] a prompt version that is not registered is refused
+- ✅ [ai-layer] the per-minute rate limit stops a free provider too
+- ✅ [ai-layer] default limits keep paid AI off (no env, no spend)
