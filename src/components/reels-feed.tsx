@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type KeyboardEvent, type MouseEvent } from "react";
-import { Check, ChevronDown, ChevronUp, Heart, Pause, Play, ShoppingBag, Star, Store, Volume2, VolumeX, X } from "lucide-react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type MouseEvent } from "react";
+import { Check, ChevronDown, ChevronUp, Heart, Maximize, Minimize, Pause, Play, ShoppingBag, Star, Store, Volume2, VolumeX, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useAfterLoad } from "@/lib/use-after-load";
 import { useT } from "./lang";
@@ -180,20 +180,79 @@ export function ReelsFeed({ items, categories, shop, startIndex = 0 }: { items: 
     root.scrollTo({ top: n * root.clientHeight, behavior: reduced ? "auto" : "smooth" });
   }, [shown.length, reduced]);
 
-  const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest("a, button:not([data-tap])")) return;
-    if (e.key === "ArrowDown" || e.key === "PageDown" || e.key === "j") { e.preventDefault(); go(active + 1); }
-    else if (e.key === "ArrowUp" || e.key === "PageUp" || e.key === "k") { e.preventDefault(); go(active - 1); }
-    else if (e.key === " ") { e.preventDefault(); setUserPaused(!paused); }
-    else if (e.key === "m") setMuted((m) => !m);
-  };
+  // Desktop "Shorts" stage: real browser fullscreen for the player + panel together.
+  const stage = useRef<HTMLDivElement>(null);
+  const [fs, setFs] = useState(false);
+  useEffect(() => {
+    const sync = () => setFs(!!stage.current && document.fullscreenElement === stage.current);
+    document.addEventListener("fullscreenchange", sync);
+    return () => document.removeEventListener("fullscreenchange", sync);
+  }, []);
+  const toggleFs = useCallback(() => {
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else stage.current?.requestFullscreen?.().catch(() => {});
+  }, []);
+  // The cart drawer lives outside the stage, so leave fullscreen when it opens (e.g. Add to cart in the panel).
+  const { open: cartOpen } = useCart();
+  useEffect(() => {
+    if (cartOpen && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  }, [cartOpen]);
+  // Desktop only: the stage fills the screen, so the page behind it must not scroll.
+  useEffect(() => {
+    if (!desktop) return;
+    const html = document.documentElement;
+    html.style.overflow = "hidden";
+    return () => { html.style.overflow = ""; };
+  }, [desktop]);
+  // Keep the current ad in place when the player changes size (window resize, entering fullscreen).
+  const activeRef = useRef(active);
+  useEffect(() => { activeRef.current = active; });
+  useEffect(() => {
+    const root = box.current;
+    if (!root || typeof ResizeObserver === "undefined") return;
+    const ro = new ResizeObserver(() => { root.scrollTop = activeRef.current * root.clientHeight; });
+    ro.observe(root);
+    return () => ro.disconnect();
+  }, []);
+
+  // Keyboard, page-wide (no need to click the video first): Up/Down or Page Up/Down (also K/J) move between
+  // ads, Space pauses, M mutes, F toggles fullscreen, Esc leaves it. Ignored while typing, with modifier
+  // keys, or while a pop-up (cart, quick view...) is open; Space keeps its normal job on buttons and links.
+  useEffect(() => {
+    const onKey = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+      const el = e.target as HTMLElement | null;
+      if (el?.closest("input, textarea, select, [contenteditable='true'], [contenteditable='']")) return;
+      if (document.querySelector('[aria-modal="true"]')) return;
+      const k = e.key;
+      if (k === "ArrowDown" || k === "PageDown" || k === "j") { e.preventDefault(); go(active + 1); }
+      else if (k === "ArrowUp" || k === "PageUp" || k === "k") { e.preventDefault(); go(active - 1); }
+      else if (k === " ") {
+        if (el?.closest("a, button:not([data-tap]), summary, [role='button']")) return;
+        e.preventDefault();
+        if (active < shown.length) setUserPaused(!paused);
+      }
+      else if (k === "m" || k === "M") setMuted((m) => !m);
+      else if ((k === "f" || k === "F") && desktop) toggleFs();
+      else if (k === "Escape" && document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [go, active, paused, shown.length, desktop, toggleFs]);
+  const slideLabel = active < shown.length && shown[active] ? t("samples.slide", { i: active + 1, n: shown.length, shop: shown[active].shop.name }) : t("samples.end.title");
 
   // Category chips only make sense with more than one category.
   const chips = categories.length > 1 ? [{ slug: "", name: t("shop.all") }, ...categories] : [];
   return (
-    <div className="relative md:mx-auto md:max-w-[1080px]">
+    <div
+      ref={stage}
+      data-samples-stage
+      className={cn("relative md:fixed md:inset-x-0 md:bottom-0 md:top-16 md:z-[25] md:flex md:flex-col md:bg-bg md:px-6", fs && "md:top-0")}
+    >
+      {/* Screen readers hear which ad is on screen as it changes (keys, scroll or auto-advance). */}
+      <p className="sr-only" aria-live="polite">{slideLabel}</p>
       {/* Phone: title + chips float over the video. Desktop: a row above the player. */}
-      <div className="pointer-events-none fixed inset-x-0 top-0 z-[36] bg-gradient-to-b from-black/55 to-transparent px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] text-white md:pointer-events-auto md:static md:z-auto md:mb-4 md:bg-none md:p-0 md:text-fg">
+      <div className="pointer-events-none fixed inset-x-0 top-0 z-[36] bg-gradient-to-b from-black/55 to-transparent px-4 pb-6 pt-[max(0.75rem,env(safe-area-inset-top))] text-white md:pointer-events-auto md:static md:z-auto md:shrink-0 md:bg-none md:px-0 md:py-3 md:text-fg">
         <p className="flex items-center justify-between text-base font-semibold tracking-tight md:hidden">
           {t("samples.title")}
           <span aria-hidden className="text-sm font-medium tabular-nums text-white/80">{Math.min(active + 1, shown.length)} / {shown.length}</span>
@@ -226,15 +285,15 @@ export function ReelsFeed({ items, categories, shop, startIndex = 0 }: { items: 
         )}
       </div>
 
-      <div className="md:flex md:items-stretch md:justify-center md:gap-4">
+      <div className="md:flex md:min-h-0 md:flex-1 md:items-stretch md:justify-center md:gap-4 md:pb-4">
         <div
           ref={box}
           tabIndex={0}
-          onKeyDown={onKey}
+          aria-describedby="samples-keys"
           role="region"
           aria-roledescription="carousel"
           aria-label={t("samples.feed")}
-          className="fixed inset-0 z-[35] snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-black text-white outline-none no-scrollbar md:static md:z-auto md:aspect-[9/16] md:h-[calc(100dvh-12rem)] md:max-h-[820px] md:shrink-0 md:rounded-2xl md:focus-visible:ring-4 md:focus-visible:ring-fg/20"
+          className="fixed inset-0 z-[35] snap-y snap-mandatory overflow-y-auto overscroll-y-contain bg-black text-white outline-none no-scrollbar md:static md:z-auto md:aspect-[9/16] md:h-full md:shrink-0 md:rounded-2xl md:focus-visible:ring-4 md:focus-visible:ring-fg/20"
         >
           {shown.map((it, i) => {
             const near = mediaReady && (i === active || i === active + 1) && !missing[it.id];
@@ -384,9 +443,13 @@ export function ReelsFeed({ items, categories, shop, startIndex = 0 }: { items: 
           <button type="button" onClick={() => go(active - 1)} disabled={active === 0} aria-label={t("samples.prev")} className="grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2 disabled:opacity-40"><ChevronUp className="size-5" /></button>
           <span aria-hidden className="text-center text-xs tabular-nums text-muted">{Math.min(active + 1, shown.length)} / {shown.length}</span>
           <button type="button" onClick={() => go(active + 1)} disabled={active >= shown.length} aria-label={t("samples.next")} className="grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2 disabled:opacity-40"><ChevronDown className="size-5" /></button>
+          <button type="button" onClick={toggleFs} aria-pressed={fs} aria-label={fs ? t("samples.exitFullscreen") : t("samples.fullscreen")} title={fs ? t("samples.exitFullscreen") : t("samples.fullscreen")} className="mt-3 grid size-11 place-items-center rounded-full border border-line bg-surface transition hover:bg-surface2">
+            {fs ? <Minimize className="size-5" aria-hidden /> : <Maximize className="size-5" aria-hidden />}
+          </button>
         </div>
+        <p id="samples-keys" className="sr-only">{t("samples.keys")}</p>
 
-        {current && (desktop ? <AdPanel key={current.id} it={current} /> : <div aria-hidden className="hidden w-80 shrink-0 md:block" />)}
+        {current && (desktop ? <AdPanel key={current.id} it={current} roomBelow={!fs} /> : <div aria-hidden className="hidden w-80 shrink-0 md:block" />)}
       </div>
 
       {toast && (
@@ -405,17 +468,18 @@ export function ReelsFeed({ items, categories, shop, startIndex = 0 }: { items: 
 }
 
 /** Desktop only: the product in the ad on screen, with live price, stock and Add to cart. */
-function AdPanel({ it }: { it: FeedItem }) {
+function AdPanel({ it, roomBelow }: { it: FeedItem; roomBelow: boolean }) {
   const t = useT();
   const p = it.product;
   const [stockText, stockTone] = p.stock < 1 ? [t("out_of_stock"), "text-bad"] : p.stock <= p.lowStock ? [t("low_stock", { n: p.stock }), "text-warn"] : [t("in_stock"), "text-ok"];
   return (
-    <aside aria-label={t("samples.panel")} data-fly-root className="fade-in hidden w-80 shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 md:flex md:h-[calc(100dvh-12rem)] md:max-h-[820px]">
+    // On short screens the photo gives up height first (it can shrink); everything else keeps its size.
+    <aside aria-label={t("samples.panel")} data-fly-root className={cn("fade-in hidden w-[22rem] shrink-0 flex-col gap-4 overflow-y-auto rounded-2xl border border-line bg-surface p-5 md:flex md:h-full [&>*]:shrink-0", roomBelow && "pb-20")}>
       <Link prefetch={false} href={`/store/${it.shop.id}`} className="flex items-center gap-2 text-sm hover:underline">
         <span className="grid size-8 shrink-0 place-items-center rounded-full text-sm" style={{ background: `hsl(${it.shop.hue} 70% 90%)` }} aria-hidden>{it.shop.emoji}</span>
         <span className="min-w-0"><span className="block truncate font-semibold">{it.shop.name}</span><span className="block text-xs text-muted">{it.shop.city}</span></span>
       </Link>
-      <Link prefetch={false} href={`/product/${p.id}`} className="block overflow-hidden rounded-xl bg-surface2"><ProductArt src={p.image} alt={p.title} sizes="280px" /></Link>
+      <Link prefetch={false} href={`/product/${p.id}`} className="block min-h-28 !shrink overflow-hidden rounded-xl bg-surface2"><ProductArt src={p.image} alt={p.title} sizes="320px" className="h-full" /></Link>
       <div>
         <Link prefetch={false} href={`/product/${p.id}`} className="text-lg font-semibold leading-snug tracking-tight hover:underline">{p.title}</Link>
         {p.ratingCount > 0 && <p className="mt-1 flex items-center gap-1 text-sm text-muted"><Star className="size-3.5 fill-fg text-fg" aria-hidden /> <span className="font-medium text-fg">{p.rating.toFixed(1)}</span> · {t("samples.ratings", { n: p.ratingCount })}</p>}

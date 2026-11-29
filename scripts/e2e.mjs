@@ -317,6 +317,70 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await bc2.close();
 }
 
+/* 6l. Samples desktop "Shorts" layout: full-height player + panel, page-wide keys, real fullscreen; phones unchanged */
+{
+  const dc3 = await browser.newContext({ viewport: { width: 1280, height: 800 } });
+  await dc3.addInitScript(() => localStorage.setItem("bz_tour_done", "1"));
+  const dp3 = await dc3.newPage();
+  dp3.on("pageerror", (e) => errors.push("shorts pageerror: " + e.message));
+  await dp3.goto(A + "/samples");
+  await dp3.waitForTimeout(1500);
+  const geo = await dp3.evaluate(() => {
+    const pl = document.querySelector("[aria-roledescription=carousel]").getBoundingClientRect();
+    const pa = document.querySelector("aside[aria-label='Product in this ad']").getBoundingClientRect();
+    return { vh: innerHeight, plTop: Math.round(pl.top), plBottom: Math.round(pl.bottom), plH: Math.round(pl.height), plW: Math.round(pl.width), plRight: Math.round(pl.right), paLeft: Math.round(pa.left), paH: Math.round(pa.height), lock: getComputedStyle(document.documentElement).overflow };
+  });
+  ok("samples (desktop): player fills the height below the header (9:16), panel beside it, page doesn't scroll",
+    geo.plTop < 140 && geo.vh - geo.plBottom < 40 && Math.abs(geo.plW / geo.plH - 9 / 16) < 0.02 && geo.paLeft > geo.plRight && Math.abs(geo.paH - geo.plH) < 3 && geo.lock === "hidden", JSON.stringify(geo));
+
+  const title = () => dp3.evaluate(() => document.querySelector("aside[aria-label='Product in this ad'] a.text-lg")?.textContent?.trim() ?? "");
+  const waitTitle = (not) => dp3.waitForFunction((t) => (document.querySelector("aside[aria-label='Product in this ad'] a.text-lg")?.textContent?.trim() ?? "") !== t, not, { timeout: 6000 }).catch(() => {});
+  const t0 = await title();
+  await dp3.keyboard.press("ArrowDown"); // nothing has been clicked
+  await waitTitle(t0);
+  const t1 = await title();
+  ok("samples (desktop): Down arrow goes to the next ad without clicking first, and the panel updates", !!t0 && t1 !== t0, `${t0} -> ${t1}`);
+  await dp3.keyboard.press("PageDown");
+  await waitTitle(t1);
+  const t2 = await title();
+  await dp3.keyboard.press("ArrowUp");
+  await waitTitle(t2);
+  const t3 = await title();
+  await dp3.keyboard.press("PageUp");
+  await waitTitle(t3);
+  const t4 = await title();
+  ok("samples (desktop): Page Down, Up arrow and Page Up move between ads", t2 !== t1 && t3 === t1 && t4 === t0, [t1, t2, t3, t4].join(" | "));
+
+  await dp3.waitForFunction(() => { const v = document.querySelector("[data-i='0'] video"); return v && !v.paused; }, null, { timeout: 10000 }).catch(() => {});
+  await dp3.keyboard.press(" ");
+  const pausedNow = await dp3.waitForFunction(() => document.querySelector("[data-i='0'] video")?.paused, null, { timeout: 3000 }).then(() => true).catch(() => false);
+  await dp3.keyboard.press(" ");
+  const playingAgain = await dp3.waitForFunction(() => !document.querySelector("[data-i='0'] video")?.paused, null, { timeout: 3000 }).then(() => true).catch(() => false);
+  await dp3.keyboard.press("m");
+  const unmuted = await dp3.evaluate(() => !document.querySelector("[data-i='0'] video")?.muted);
+  ok("samples (desktop): Space pauses and plays, M turns the sound on", pausedNow && playingAgain && unmuted, `paused=${pausedNow} playing=${playingAgain} unmuted=${unmuted}`);
+
+  await dp3.locator("#nav-search").click();
+  await dp3.keyboard.press("ArrowDown");
+  await dp3.waitForTimeout(800);
+  ok("samples (desktop): arrow keys don't move the ads while typing in the search box", (await title()) === t0);
+  await dp3.locator("#nav-search").blur();
+
+  await dp3.getByRole("button", { name: /^Full screen/ }).click();
+  const inFs = await dp3.waitForFunction(() => !!document.fullscreenElement?.querySelector("aside[aria-label='Product in this ad']") && !!document.fullscreenElement?.querySelector("[aria-roledescription=carousel]"), null, { timeout: 5000 }).then(() => true).catch(() => false);
+  ok("samples (desktop): Full screen uses the browser's real fullscreen, with the panel beside the video", inFs && (await dp3.getByRole("button", { name: /Exit full screen/ }).getAttribute("aria-pressed")) === "true");
+  await dp3.keyboard.press("Escape");
+  ok("samples (desktop): Esc leaves full screen", await dp3.waitForFunction(() => !document.fullscreenElement, null, { timeout: 5000 }).then(() => true).catch(() => false));
+  await dc3.close();
+
+  const pc3 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  const pp3 = await pc3.newPage();
+  await pp3.goto(A + "/samples");
+  const ph = await pp3.evaluate(() => { const r = document.querySelector("[aria-roledescription=carousel]").getBoundingClientRect(); return { top: Math.round(r.top), h: Math.round(r.height), w: Math.round(r.width), panel: !!document.querySelector("aside[aria-label='Product in this ad']"), fsBtn: !!document.querySelector("button[aria-label^='Full screen']")?.getClientRects().length }; });
+  ok("samples (phone): still the full-screen phone feed (no side panel, no fullscreen button)", ph.top === 0 && ph.h === 844 && ph.w === 390 && !ph.panel && !ph.fsBtn, JSON.stringify(ph));
+  await pc3.close();
+}
+
 /* 6d. Share, add to cart from Samples, guided tour */
 {
   const ec = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
@@ -375,7 +439,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   const zoom = bp.getByRole("dialog", { name: /Photo of/ });
   ok("zoom: photo opens full screen with the large image", await zoom.isVisible() && /p_09-800\.webp/.test((await zoom.locator("img").getAttribute("src")) ?? ""));
   await bp.keyboard.press("Escape");
-  ok("zoom: Esc closes the viewer", !(await zoom.isVisible()));
+  ok("zoom: Esc closes the viewer", await zoom.waitFor({ state: "hidden", timeout: 3000 }).then(() => true).catch(() => false));
   const bar = bp.locator("[data-sticky-buy]");
   const hiddenAtTop = (await bar.getAttribute("aria-hidden")) === "true";
   await bp.evaluate(() => window.scrollTo(0, 1400));
@@ -606,6 +670,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
 
   await gp2.goto(A + "/store/s_ghar");
   const shopAds = gp2.locator("section[aria-labelledby='shop-ads']");
+  await shopAds.getByRole("link").nth(1).waitFor({ timeout: 8000 }).catch(() => {});
   const tiles = shopAds.getByRole("link");
   ok("shop page: 'Samples from Ghar Sajawat' lists the shop's ads", (await tiles.count()) >= 2 && /Samples from Ghar Sajawat/.test(await shopAds.innerText()));
   await gc2.close();
