@@ -1,13 +1,20 @@
 # MEMORY-STORE REFERENCE AUDIT
 
 Generated 2026-11-29 by `python3 scripts/audit-memory-store.py` (scans imports of the in-memory demo store). Every reference is classified:
-**isolated** = deliberately the demo adapter, demo-store internals, or a test/seed harness; **unfinished** = application code not yet migrated to PostgreSQL.
+**isolated** = deliberately the demo adapter, demo-store internals, or a test/seed harness; **dual-mode** = application code whose real-account path is already PostgreSQL and which keeps the memory store only as its demo-mode branch; **unfinished** = application code not yet migrated to PostgreSQL.
 
-**PostgreSQL adoption is NOT complete: 28 application files are still on the demo store.** While a path is listed in `MEMORY_PAGES` / `MEMORY_API` in `src/proxy.ts`, real accounts get a "being moved to the database" notice (or 503) instead of demo data.
+**PostgreSQL adoption is NOT complete: 25 application files are still on the demo store.** While a path is listed in `MEMORY_PAGES` / `MEMORY_API` in `src/proxy.ts`, real accounts get a "being moved to the database" notice (or 503) instead of demo data.
 
-Migrated so far (no longer import the store): homepage, search, product page, shop page, cart pricing and stock APIs, `ProductCard`, Growth Studio, shop registration/approval, customer order history, funnel checkout, real reviews.
+Migrated so far: homepage, search, product page, shop page, cart pricing and stock APIs, `ProductCard`, Growth Studio, shop registration/approval, order history and tracking with cancellation, funnel checkout, real reviews, checkout and payment routes (dual-mode).
 
-## Unfinished (28)
+## Dual-mode: real accounts on PostgreSQL, demo branch on the demo store (3)
+| File | Note |
+|---|---|
+| `src/app/api/checkout/route.ts` | real accounts run on PostgreSQL in this file; the demo store is only its demo-mode branch |
+| `src/app/pay/[id]/page.tsx` | real accounts run on PostgreSQL in this file; the demo store is only its demo-mode branch |
+| `src/app/seller/layout.tsx` | real accounts run on PostgreSQL in this file; the demo store is only its demo-mode branch |
+
+## Unfinished (25)
 | File | Why |
 |---|---|
 | `src/app/actions.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
@@ -19,18 +26,15 @@ Migrated so far (no longer import the store): homepage, search, product page, sh
 | `src/app/api/ai/ad-caption/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/ai/listing/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/assistant/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
-| `src/app/api/checkout/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/mcp/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/role/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/seller/ads/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/api/seller/notifications/route.ts` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/compare/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/orders/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
-| `src/app/pay/[id]/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/samples/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/seller/ads/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/seller/earnings/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
-| `src/app/seller/layout.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/seller/onboarding/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/seller/orders/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
 | `src/app/seller/page.tsx` | still on the demo store; fenced for real accounts in src/proxy.ts (MEMORY_PAGES / MEMORY_API) or demo-only |
