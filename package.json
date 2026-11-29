@@ -29,7 +29,8 @@
     "e2e:storefront": "tsx scripts/e2e-storefront.ts",
     "payments:test": "tsx scripts/payments-test.ts",
     "fulfilment:test": "tsx scripts/fulfilment-test.ts",
-    "e2e:fulfilment": "tsx scripts/e2e-fulfilment.ts"
+    "e2e:fulfilment": "tsx scripts/e2e-fulfilment.ts",
+    "seller:test": "tsx scripts/seller-catalogue-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
