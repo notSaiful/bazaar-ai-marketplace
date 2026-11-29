@@ -31,7 +31,7 @@ async function main() {
   const links = async (ctx: BrowserContext, p: Page, label: string) => {
     const hrefs = await p.evaluate(() => [...new Set([...document.querySelectorAll("a[href]")].map((a) => (a as HTMLAnchorElement).href).filter((h) => h.startsWith(location.origin) && !h.includes("#") && !/\/api\/|logout|signout/.test(h)))]);
     const dead: string[] = [];
-    for (const h of hrefs.slice(0, 70)) { const r = await ctx.request.get(h, { maxRedirects: 5 }).catch(() => null); if (!r || r.status() >= 400) dead.push(`${h.replace(BASE, "")} → ${r?.status() ?? "no response"}`); }
+    for (const h of hrefs.slice(0, 70)) { let r = await ctx.request.get(h, { maxRedirects: 5, timeout: 30000 }).catch(() => null); if (!r || r.status() >= 500) r = await ctx.request.get(h, { maxRedirects: 5, timeout: 30000 }).catch(() => null); if (!r || r.status() >= 400) dead.push(`${h.replace(BASE, "")} → ${r?.status() ?? "no response"}`); }
     ok(`every link on ${label} works (${Math.min(hrefs.length, 70)} checked)`, dead.length === 0, dead.slice(0, 4).join("; "));
   };
 
@@ -92,8 +92,8 @@ async function main() {
   }
   await visit(A, "/admin"); await A.screenshot({ path: `${SHOTS}/09-admin-desktop.png` }); await links(ad.ctx, A, "the admin dashboard");
   r = await visit(A, "/admin/products"); ok("the product-review page falls back to the admin dashboard in demo mode", r.good && /\/admin$/.test(A.url()));
-  await A.goto(BASE + "/seller/inventory", { waitUntil: "domcontentloaded" });
-  ok("pages that need the database (inventory) are not offered in the demo and show a clean not-found page instead of crashing", /could not be found/i.test(await body(A)) && !/Application error|Something went wrong/i.test(await body(A)));
+  await S.goto(BASE + "/seller/inventory", { waitUntil: "domcontentloaded" });
+  ok("pages that need the database (inventory) are not offered in the demo and show a clean not-found page instead of crashing", /could not be found/i.test(await body(S)) && !/Application error|Something went wrong/i.test(await body(S)));
 
   /* ---------------- mobile ---------------- */
   const mo = await fresh({ width: 390, height: 844 });

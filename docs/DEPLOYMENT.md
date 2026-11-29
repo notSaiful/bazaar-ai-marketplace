@@ -28,3 +28,21 @@ Vercel project `vendora-marketplace` (team notsaifuls-projects), live URL https:
 
 ## Not set up
 GitHub Actions CI, preview-environment secrets, error monitoring, custom domain.
+
+## Preview deployment (demo) for visual review: 2026-11-29
+A Vercel **Preview** (never production) of branch `feat/postgres-store-and-growth-studio` was created from the CLI so the product can be explored without a database:
+
+`https://vendora-marketplace-fuja4xexr-notsaifuls-projects.vercel.app` (Preview, protected by Vercel Authentication: open it while logged into the owning Vercel account).
+
+How it was made, and why it is safe:
+- `vercel deploy --target preview` with per-deployment settings only (nothing was added to the project's saved environment): `AUTH_MODE=demo`, `SHARED_STATE=off`, `AI_MODE=mock`, `PREVIEW_BANNER=1`, a freshly generated `DEMO_STATE_SECRET`, and the two public Supabase variables blanked. The project's Preview target has no service-role key and no `DATABASE_URL`, so nothing can read or write the unconfirmed hosted Supabase project.
+- `vercel.json` disables Git-triggered deployments for this one branch, because a Git build would inherit only the project's incomplete settings (no `AUTH_MODE`, so every privileged area would be denied). Merge to `main` is unaffected.
+- Demo authentication (`AUTH_MODE=demo`) was set only on this deployment. It is a role switcher with no passwords; sessions live in the visitor's browser cookie.
+- Production was not changed: no `--prod`, no promotion, no domain or DNS change. The newest production deployment before and after is the same.
+
+To redeploy the same preview: `SECRET=$(openssl rand -hex 24); vercel deploy --target preview -e AUTH_MODE=demo -e SHARED_STATE=off -e PREVIEW_BANNER=1 -e AI_MODE=mock -e DEMO_STATE_SECRET="$SECRET" -e NEXT_PUBLIC_SUPABASE_URL= -e NEXT_PUBLIC_SUPABASE_ANON_KEY= --build-env NEXT_PUBLIC_SUPABASE_URL= --build-env NEXT_PUBLIC_SUPABASE_ANON_KEY=`.
+Audit any running deployment with `npm run preview:check -- <url>`.
+
+Side effect to know about: `vercel curl` created a **Protection Bypass for Automation** token on the project (used only for verification, never printed or stored in the repository). Revoke it in Vercel: Project, Settings, Deployment Protection, Protection Bypass for Automation.
+
+For real accounts on Vercel (not done): set `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL` (a confirmed database), `SITE_URL`, and `CRON_SECRET` (16+ characters; Vercel Cron sends it) so `/api/cron/maintenance` can run; schedule it every minute or two.
