@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T09:51:18.690Z · 199 checks · **199 passed, 0 failed**
+Generated 2026-11-29T11:04:54.851Z · 207 checks · **207 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -23,6 +23,7 @@ Generated 2026-11-29T09:51:18.690Z · 199 checks · **199 passed, 0 failed**
 | claude | 13 | 13 |
 | buyer-privacy | 9 | 9 |
 | payment-security | 11 | 11 |
+| auth-mode | 8 | 8 |
 | ai-layer | 22 | 22 |
 
 All checks passed.
@@ -87,7 +88,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=7.78ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.74ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
@@ -131,7 +132,7 @@ All checks passed.
 - ✅ [listing] tiny/blank photo prompts a retake
 - ✅ [listing] draft has Hindi + English copy and a price hint, but no final price field
 - ✅ [persistence] replaying the mutation log on a fresh seed reproduces the exact state (18 logged actions)
-- ✅ [persistence] log fits the signed cookie budget (961 bytes in 1 cookie(s))
+- ✅ [persistence] log fits the signed cookie budget (946 bytes in 1 cookie(s))
 - ✅ [persistence] cookie round-trip returns the same log
 - ✅ [persistence] tampered cookie is rejected (ignored, never trusted)
 - ✅ [persistence] seed order ids are deterministic across cold starts (grp_seed_NN)
@@ -195,6 +196,14 @@ All checks passed.
 - ✅ [payment-security] a forged checkout signature is rejected
 - ✅ [payment-security] the genuine pair for its own group captures it
 - ✅ [payment-security] without real keys the demo gateway still captures (demo behaviour preserved)
+- ✅ [auth-mode] development with nothing configured uses the demo
+- ✅ [auth-mode] PRODUCTION with nothing configured is 'unconfigured', never demo
+- ✅ [auth-mode] production runs demo only when AUTH_MODE=demo is set on purpose
+- ✅ [auth-mode] AUTH_MODE=supabase with keys is real authentication
+- ✅ [auth-mode] AUTH_MODE=supabase WITHOUT keys fails closed instead of falling back to demo
+- ✅ [auth-mode] a typo in AUTH_MODE does not enable demo in production
+- ✅ [auth-mode] safeNext keeps same-site paths
+- ✅ [auth-mode] safeNext blocks open redirects (absolute, protocol-relative, backslash, javascript:)
 - ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (48 events)
 - ✅ [claude] without a key the assistant is exactly the rules-based one
 - ✅ [claude] injection attempts and greetings never reach the model

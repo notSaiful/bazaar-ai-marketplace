@@ -6,6 +6,8 @@ Vercel project `vendora-marketplace` (team notsaifuls-projects), live URL https:
 ## Authentication modes (production builds)
 `AUTH_MODE=supabase` (real accounts: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, optional `SITE_URL`), or `AUTH_MODE=demo` (explicit demo, never for real shoppers). With neither, privileged areas are denied. Hosted-only auth settings to configure and verify before real use: redirect allow-list for `/auth/callback`, SMTP, email templates, JWT expiry, refresh-token reuse, rate limits.
 
+**Important for the existing public demo:** it runs a production build, so after the next deploy it will refuse the seller/admin demo areas until `AUTH_MODE=demo` is set in its environment on purpose. That is the intended safety behaviour, not a bug.
+
 ## Environment variables (names from `.env.example`; set values in Vercel, never in git)
 | Variable | Needed for |
 |---|---|
