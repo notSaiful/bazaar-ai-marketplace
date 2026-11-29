@@ -20,21 +20,30 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
     const orders = (await c.query("select o.id, o.status, o.gross_paise::float8 as gross, o.refunded_paise::float8 as refunded, v.name as shop from orders o join vendors v on v.id = o.vendor_id where o.group_id = $1::uuid order by v.name", [id])).rows as { id: string; status: string; gross: number; refunded: number; shop: string }[];
     const items = (await c.query("select i.order_id, i.title, i.qty, i.line_total_paise::float8 as line from order_items i join orders o on o.id = i.order_id where o.group_id = $1::uuid order by i.title", [id])).rows as { order_id: string; title: string; qty: number; line: number }[];
     const events = (await c.query("select e.order_id, e.status, e.note, e.at from order_events e join orders o on o.id = e.order_id where o.group_id = $1::uuid order by e.at, e.id", [id])).rows as { order_id: string; status: string; note: string | null; at: string }[];
-    return { g, orders, items, events };
+    const master = (await c.query("select group_fulfilment($1::uuid) as s", [id])).rows[0].s as string | null;
+    const ships = (await c.query("select s.id, s.order_id, s.carrier, s.tracking_number, s.status, s.attempts from shipments s join orders o on o.id = s.order_id where o.group_id = $1::uuid", [id])).rows as { id: string; order_id: string; carrier: string; tracking_number: string; status: string; attempts: number }[];
+    const track = (await c.query("select e.shipment_id, e.status, e.note, e.location, e.at from shipment_events e join shipments s on s.id = e.shipment_id join orders o on o.id = s.order_id where o.group_id = $1::uuid order by e.id", [id])).rows as { shipment_id: string; status: string; note: string | null; location: string | null; at: string }[];
+    return { g, orders, items, events, master, ships, track };
   });
   if (!data) notFound(); // someone else's order looks exactly like one that does not exist
-  const paid = data.g.status === "paid";
   return (
     <div className="space-y-6">
       {(q.paid || q.msg) && <p role="status" className="rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">{q.msg ?? "Payment received. Thank you! Each seller will now pack your items."}</p>}
       {q.err && <p role="alert" className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{q.err}</p>}
-      <PageHeader title={`Order ${id.slice(0, 8)}`} sub={`${new Date(data.g.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })} · ${data.g.address ?? ""}, ${data.g.city ?? ""}`} action={<Badge tone={paid ? "ok" : data.g.status === "pending_payment" ? "warn" : "neutral"}>{paid ? "paid" : data.g.status.replace("_", " ")}</Badge>} />
+      <PageHeader title={`Order ${id.slice(0, 8)}`} sub={`${new Date(data.g.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })} · ${data.g.address ?? ""}, ${data.g.city ?? ""}`} action={data.g.status === "paid" ? <StatusPill status={data.master ?? "placed"} /> : <Badge tone={data.g.status === "pending_payment" ? "warn" : "bad"}>{data.g.status === "pending_payment" ? "Awaiting payment" : "Payment failed"}</Badge>} />
       {data.g.status === "pending_payment" && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><span className="text-muted">Payment is pending; the items are held for you for a few minutes.</span>
           <span className="flex gap-2"><a href={`/pay/${id}`} className={btn("primary", "sm")}>Pay now</a><form action={cancelCheckoutAction}><input type="hidden" name="group" value={id} /><button className={btn("outline", "sm")}>Cancel checkout</button></form></span></Card>)}
       <div className="grid gap-4 lg:grid-cols-2">{data.orders.map((o) => (
         <Card key={o.id} className="space-y-4 p-5"><div className="flex items-center justify-between"><div className="font-semibold">{o.shop}</div><StatusPill status={o.status} /></div>
           <ul className="space-y-1 text-sm">{data.items.filter((i) => i.order_id === o.id).map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty} × {i.title}</span><span className="tabular-nums">{formatINR(i.line)}</span></li>)}</ul>
+          {data.ships.filter((x) => x.order_id === o.id).map((x) => (
+            <div key={x.id} className="space-y-2 rounded-lg bg-surface2 p-3 text-sm">
+              <div className="flex flex-wrap items-center justify-between gap-2"><span className="text-muted">{x.carrier}</span><span className="font-mono text-xs">{x.tracking_number}</span></div>
+              {x.status === "failed_attempt" && <p role="status" className="text-warn">The courier could not deliver ({x.attempts} {x.attempts === 1 ? "attempt" : "attempts"}). The seller has been told; the parcel is retried or returned to them, and you are refunded if it comes back.</p>}
+              {x.status === "returning" && <p role="status" className="text-warn">The parcel is on its way back to the seller. You will be refunded when it arrives.</p>}
+              <ol className="space-y-1 text-xs text-muted" aria-label={`Tracking for ${o.shop}`}>{data.track.filter((e) => e.shipment_id === x.id).map((e, n) => <li key={n} className="flex gap-2"><span className="w-28 shrink-0 tabular-nums">{when(e.at)}</span><span className="capitalize">{e.status.replace(/_/g, " ")}{e.note ? ` · ${e.note}` : ""}{e.location ? ` · ${e.location}` : ""}</span></li>)}</ol>
+            </div>))}
           {o.refunded > 0 && <p className="text-sm text-muted">Refund recorded: {formatINR(o.refunded)}. In test mode no real money moves.</p>}
           <ol className="space-y-1.5 border-t border-line pt-3 text-xs text-muted" aria-label={`Progress for ${o.shop}`}>{data.events.filter((e) => e.order_id === o.id).map((e, n) => <li key={n} className="flex gap-2"><span className="w-28 shrink-0 tabular-nums">{when(e.at)}</span><span><span className="capitalize text-fg">{e.status.replace("_", " ")}</span>{e.note ? ` · ${e.note}` : ""}</span></li>)}</ol>
           {["placed", "accepted"].includes(o.status) && (

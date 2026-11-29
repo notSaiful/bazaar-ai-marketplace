@@ -25,7 +25,7 @@ export default async function SellerLayout({ children }: { children: React.React
     if (!a.user) redirect("/login?next=/seller/hub");
     return (
       <div className="space-y-8">
-        <PortalNav items={[{ href: "/seller/hub", label: "Shop" }, { href: "/seller/growth", label: "Growth" }]} />
+        <PortalNav items={[{ href: "/seller/hub", label: "Shop" }, { href: "/seller/orders", label: "Orders" }, { href: "/seller/growth", label: "Growth" }]} />
         {children}
       </div>
     );

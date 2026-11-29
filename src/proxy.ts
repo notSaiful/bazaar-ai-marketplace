@@ -8,7 +8,7 @@ import { updateSession } from "@/lib/supabase/proxy";
  * Unconfigured production: every privileged area is denied.
  */
 const PRIVATE = /^\/(seller|admin|account|checkout|pay)(\/|$)/;
-const MEMORY_PAGES = /^\/(seller\/(products|orders|earnings|ads|onboarding)|admin(?!\/shops)|compare|wishlist)(\/|$)/;
+const MEMORY_PAGES = /^\/(seller\/(products|earnings|ads|onboarding)|admin(?!\/shops)|compare|wishlist)(\/|$)/;
 const MEMORY_API = /^\/api\/(claim|mcp|assistant|copilot|listing|reset)(\/|$)/;
 
 export async function proxy(req: NextRequest) {

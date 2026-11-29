@@ -6,6 +6,8 @@ import { fmtDate, t } from "@/lib/i18n";
 import { advanceOrderAction } from "@/app/actions";
 import { EmptyState, SplitBreakdown, StatusPill, btn } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealSellerOrders } from "./real";
 
 export async function generateMetadata() {
   const s = await getSession();
@@ -16,6 +18,7 @@ const LABEL: Record<string, string> = { placed: "seller.orders.accept", accepted
 
 export default async function SellerOrders({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealSellerOrders sp={sp} />;   // real accounts: PostgreSQL, never the demo store
   const s = await getSession();
   const L = s.lang;
   const d = db();

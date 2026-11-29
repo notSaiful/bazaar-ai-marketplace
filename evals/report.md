@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T12:38:25.770Z · 208 checks · **208 passed, 0 failed**
+Generated 2026-11-29T13:13:49.616Z · 208 checks · **208 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -88,7 +88,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.19ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.18ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
