@@ -25,5 +25,6 @@ Role model: admin = `app_metadata.role = 'admin'` in the JWT (users cannot edit 
 ## Gaps against the master brief
 Not in SQL yet: categories, brands, variants/attributes tables, inventory movements and reservations table, carts, refunds (partial), shipments and events, returns, cancellations, reviews, wishlists, coupons and redemptions, notifications, support, disputes, moderation actions, idempotency keys, webhook events, commission rules, seller verification documents, Growth Studio and AI conversation tables. Add them only with the feature that needs them, each with RLS and a test.
 
-## Known issue
-Buyers see `commission_paise` and `payout_paise` of every order in their group (PROGRESS Issue 1).
+## Migrations 0007 and 0008
+- 0007 adds `vendor_private`, `order_settlements`, `order_item_settlements` (vendor/admin read, no client writes) with sync triggers, and column-level SELECT grants on `vendors` (id, name, slug, tagline, city, status, created_at), `orders` (id, group_id, vendor_id, status, gross_paise, refunded_paise, created_at) and `order_items` (id, order_id, product_id, title, qty, unit_price_paise, line_total_paise). The base tables still hold the sensitive columns for server code and SECURITY DEFINER functions; a later cleanup can drop the duplicates.
+- 0008 fixes the `refund_order` guard.

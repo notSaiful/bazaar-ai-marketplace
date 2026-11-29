@@ -20,6 +20,7 @@ import { collectClientKeys, render as renderClientKeys, OUT as CLIENT_KEYS_FILE 
 import { readFileSync } from "node:fs";
 import * as S from "../src/lib/store";
 import { handleRazorpayWebhook, emitMockEvent } from "../src/lib/webhook";
+import { buyerGroupView } from "../src/lib/buyer-views";
 
 const pending: Promise<void>[] = [];
 const results: { group: string; name: string; pass: boolean; detail?: string }[] = [];
@@ -545,6 +546,35 @@ const golden: [string, string[]][] = [
     check(g, "ad captions: hashtags stripped; links or injection fall back to a template", cap.source === "llm" && !cap.caption.includes("#") && linky.source === "template" && inj2.source === "template" && linky.caption.includes(p09.title));
     setFakeClaude(undefined);
   })());
+}
+
+/* ---- buyer privacy: customers never see seller commission, payout, bank or tax data ---- */
+{
+  const g = "buyer-privacy";
+  const prods = S.liveProducts().filter((p) => p.stock > 3);
+  const lines = ["s_rangrez", "s_ghar"].map((sid) => ({ productId: prods.find((p) => p.sellerId === sid)!.id, qty: 1 }));
+  const c = S.createCheckout({ ...buyer, customerId: "cust_privacy", lines });
+  if ("error" in c) throw new Error(c.error);
+  emitMockEvent("payment.captured", c.group.id, "pay_privacy_1");
+  S.refundOrder(c.orders[0].id, "eval");
+  const owner = { customerId: "cust_privacy", role: "customer" as const };
+  const v = buyerGroupView(c.group.id, owner);
+  check(g, "the owner gets a view of their multi-seller order", !!v && v.orders.length === 2);
+  const json = JSON.stringify(v);
+  const forbidden = /commission|payout|payable|bank|gstin|settled|bps/i;
+  check(g, "buyer view contains no commission, payout, bank, tax or settlement field", !forbidden.test(json), forbidden.exec(json)?.[0]);
+  const keys = new Set<string>();
+  const walk = (x: unknown) => { if (Array.isArray(x)) x.forEach(walk); else if (x && typeof x === "object") for (const [k, val] of Object.entries(x)) { keys.add(k); walk(val); } };
+  walk(v);
+  const allowed = new Set(["id", "createdAt", "status", "total", "address", "city", "pincode", "orders", "sellerName", "sellerCity", "items", "subtotal", "refunded", "tracking", "productId", "title", "titleHi", "qty", "unitPrice", "lineTotal", "at", "note"]);
+  check(g, "buyer view exposes only whitelisted keys", [...keys].every((k) => allowed.has(k)), [...keys].filter((k) => !allowed.has(k)).join(","));
+  check(g, "a different customer cannot open the order (same as not found)", buyerGroupView(c.group.id, { customerId: "someone_else", role: "customer" }) === null);
+  check(g, "a seller role is not an owner either", buyerGroupView(c.group.id, { customerId: "s_rangrez", role: "seller" }) === null);
+  check(g, "an admin can open it", buyerGroupView(c.group.id, { customerId: "adm", role: "admin" }) !== null);
+  check(g, "unknown order ids return null", buyerGroupView("grp_nope", owner) === null);
+  check(g, "refund shows to the buyer as an amount only", !!v && v.orders[0].refunded > 0 && v.orders[1].refunded === 0);
+  const full = JSON.stringify(S.db().orders.find((o) => o.id === c.orders[0].id));
+  check(g, "control: the internal order still carries commission (the DTO is what hides it)", /commission/.test(full));
 }
 
 /* ---- final reconciliation after everything above ---- */

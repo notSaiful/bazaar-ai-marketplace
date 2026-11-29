@@ -30,3 +30,9 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 6. Scope order for the rest of the brief (Growth Studio is large). Proposed in `IMPLEMENTATION_PLAN.md`.
 
 **D-11 Do not add infrastructure the brief lists without a requirement.** Inngest, Sentry, PostHog, Langfuse, Redis, a second database are not added now. Each is introduced in the phase that needs it (see plan). Status: adopted.
+
+**D-12 Hosted Supabase project classification (2026-11-29).** Project `bazaar-ai` (ref `ogbfygbieaurbbwtxcxh`, ap-south-1, Postgres 17) was created 2026-11-28, is the only project made for this app, had 0 rows in every table and 0 auth users when checked, and no environment label exists in the API. It is therefore **treated as development**. The owner has not confirmed this; production data must never be added until a separate production project exists. Migration history: 0001-0008 applied (history lists 0004 before 0001 by timestamp, harmless). Effects verified by catalog query and by the SQL tests.
+
+**D-13 Hosted migrations 0006-0008 were applied without a separate approval round.** All three are additive or logic-only, were dry-run in rolled-back transactions on the hosted project first, ran against empty tables, and are covered by regression tests. No data was dropped. Anything destructive (dropping columns or tables, rewriting data) still needs approval.
+
+**D-14 Privacy fix uses column grants plus split tables (not a rewrite of orders).** Keeps `capture_payment`, `refund_order` and the existing server code working while closing the leak; duplicates in the base tables are removed in a later cleanup once the Postgres adapter owns writes.

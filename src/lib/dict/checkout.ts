@@ -68,6 +68,7 @@ export const checkout: Dict = {
   "checkout.order.status.expired": { en: "expired", hi: "समय खत्म" },
   "checkout.order.viewAll": { en: "View all my orders", hi: "मेरे सभी ऑर्डर देखें" },
   "checkout.order.fromCity": { en: "from {city}", hi: "{city} से" },
+  "checkout.order.refundedAmt": { en: "Refunded {amount}", hi: "{amount} वापस किए गए" },
   "checkout.order.progress": { en: "Fulfilment progress", hi: "डिलीवरी की प्रगति" },
   "checkout.order.tracking": { en: "Tracking history", hi: "ट्रैकिंग इतिहास" },
 

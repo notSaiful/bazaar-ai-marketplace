@@ -2,12 +2,12 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CheckCircle2, Circle, PartyPopper } from "lucide-react";
-import { db, getProduct, getSeller } from "@/lib/store";
+import { buyerGroupView } from "@/lib/buyer-views";
 import { getSession } from "@/lib/session";
 import { formatINR } from "@/lib/money";
 import { fmtDate, fmtDateTime, t } from "@/lib/i18n";
 import { shortDate, shortId, cn } from "@/lib/utils";
-import { Card, PageHeader, SplitBreakdown, StatusPill } from "@/components/ui";
+import { Card, PageHeader, StatusPill } from "@/components/ui";
 import { OrderPoller } from "@/components/order-poller";
 import type { OrderStatus } from "@/lib/types";
 
@@ -19,12 +19,13 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function OrderPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ paid?: string }> }) {
   const { id } = await params;
   const { paid } = await searchParams;
-  const { lang } = await getSession();
+  const session = await getSession();
+  const { lang } = session;
   const hi = lang === "hi";
-  const d = db();
-  const g = d.groups.find((x) => x.id === id);
+  // Buyer view: whitelist DTO, only the owner (or an admin) can open it. No seller commission/payout ever reaches this page.
+  const g = buyerGroupView(id, { customerId: session.customerId, role: session.role });
   if (!g) notFound();
-  const orders = d.orders.filter((o) => o.groupId === id);
+  const orders = g.orders;
   /** Status words: English keeps the raw status text; Hindi uses the shared status dictionary. */
   const statusText = (x: string) => (hi ? t(x === "expired" ? "checkout.order.status.expired" : `status.${x}`, lang) : x.replace("_", " "));
   return (
@@ -38,12 +39,11 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       <p className="text-sm"><Link href="/orders" className="text-accent hover:underline">{t("checkout.order.viewAll", lang)}</Link></p>
       <div className="grid gap-4 lg:grid-cols-2">
         {orders.map((o) => {
-          const seller = getSeller(o.sellerId);
           const idx = STEPS.indexOf(o.status);
           return (
             <Card key={o.id} className="space-y-4 p-6">
-              <div className="flex items-center justify-between"><div><div className="font-semibold">{seller?.name}</div><div className="text-xs text-muted">{t("checkout.order.fromCity", lang, { city: seller?.city ?? "" })}</div></div><StatusPill status={o.status} lang={lang} /></div>
-              <ul className="space-y-1 text-sm">{o.items.map((i) => <li key={i.productId} className="flex justify-between"><span>{i.qty}× <Link href={`/product/${i.productId}`} className="hover:underline">{(hi && getProduct(i.productId)?.titleHi) || i.title}</Link></span><span className="tabular-nums">{formatINR(i.lineTotal)}</span></li>)}</ul>
+              <div className="flex items-center justify-between"><div><div className="font-semibold">{o.sellerName}</div><div className="text-xs text-muted">{t("checkout.order.fromCity", lang, { city: o.sellerCity })}</div></div><StatusPill status={o.status} lang={lang} /></div>
+              <ul className="space-y-1 text-sm">{o.items.map((i) => <li key={i.productId} className="flex justify-between"><span>{i.qty}× <Link href={`/product/${i.productId}`} className="hover:underline">{(hi && i.titleHi) || i.title}</Link></span><span className="tabular-nums">{formatINR(i.lineTotal)}</span></li>)}</ul>
               {["refunded", "cancelled"].includes(o.status) ? (
                 <p className="text-sm text-bad">{o.tracking[o.tracking.length - 1]?.note}</p>
               ) : (
@@ -57,7 +57,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 </ol>
               )}
               <details className="text-xs text-muted"><summary className="cursor-pointer">{t("checkout.order.tracking", lang)}</summary><ul className="mt-1 space-y-0.5">{o.tracking.map((ev, i) => <li key={i}>{hi ? fmtDateTime(ev.at, lang) : new Date(ev.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusText(ev.status)}{ev.note ? ` · ${ev.note}` : ""}</li>)}</ul></details>
-              <SplitBreakdown inline gross={o.gross} commission={o.commission} payout={o.payout} bps={o.items[0]?.commissionBps} refunded={o.refunded} lang={lang} />
+              {o.refunded > 0 && <p className="text-sm text-muted">{t("checkout.order.refundedAmt", lang, { amount: formatINR(o.refunded) })}</p>}
             </Card>
           );
         })}

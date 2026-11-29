@@ -10,9 +10,15 @@
 ## Application-level controls present in code (exercised by evals, not re-audited today)
 Server-side price/stock/refund authority; signed webhook verification; prompt-injection and price-manipulation refusals in the assistant; untrusted product text and reviews; HttpOnly signed demo cookies; CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS in production (`next.config.ts`); upload checks for video (signature, duration, size).
 
+## Fixed 2026-11-29: buyer and public exposure of seller financials
+- App: `/orders/[id]` now renders a whitelist DTO (`src/lib/buyer-views.ts`), checks that the viewer owns the order (or is admin) and no longer shows commission or payout. 9 evals assert the shape.
+- Database (migration 0007): commission, payout, settled, bank, GSTIN and Route account moved to vendor/admin-only tables (`order_settlements`, `order_item_settlements`, `vendor_private`, kept in sync by triggers); column-level grants hide the sensitive columns on `orders`, `order_items`, `vendors` from `anon`/`authenticated`. `supabase/tests/privacy.test.sql`: PASS (43 checks) on the hosted project.
+- Side effect: API clients must list columns explicitly (`select *` on those three tables is denied to anon/authenticated).
+- Also fixed (migration 0008): `refund_order` could never succeed for its only permitted callers (server roles) because it required an admin JWT claim.
+
 ## Open risks
 1. **Auth is a demo role cookie** (`DEMO_MODE`). Set `DEMO_MODE=off` and wire Supabase Auth before any real use.
-2. **Buyer can see other sellers' commission/payout** on orders in their group (see PROGRESS Issue 1).
+2. ~~Buyer can see other sellers' commission/payout~~ fixed, see above.
 3. **App does not use RLS yet**: it uses the service role on the server for shared mode. The service-role key is in `.env.local` (gitignored, verified with `git check-ignore`). Never put it in client code or Vercel public vars.
 4. `my_vendor_ids()` is executable by anon and authenticated (accepted, DECISIONS D-07; it returns only the caller's own ids).
 5. `vector` and `pg_trgm` extensions are in the `public` schema (advisor WARN); low risk, move later.

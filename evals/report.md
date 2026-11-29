@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T08:22:53.020Z · 156 checks · **156 passed, 0 failed**
+Generated 2026-11-29T08:47:03.545Z · 165 checks · **165 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -21,6 +21,7 @@ Generated 2026-11-29T08:22:53.020Z · 156 checks · **156 passed, 0 failed**
 | i18n | 7 | 7 |
 | samples | 13 | 13 |
 | claude | 13 | 13 |
+| buyer-privacy | 9 | 9 |
 
 All checks passed.
 
@@ -84,7 +85,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=0.81ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=2.98ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
@@ -127,7 +128,7 @@ All checks passed.
 - ✅ [listing] tiny/blank photo prompts a retake
 - ✅ [listing] draft has Hindi + English copy and a price hint, but no final price field
 - ✅ [persistence] replaying the mutation log on a fresh seed reproduces the exact state (18 logged actions)
-- ✅ [persistence] log fits the signed cookie budget (951 bytes in 1 cookie(s))
+- ✅ [persistence] log fits the signed cookie budget (961 bytes in 1 cookie(s))
 - ✅ [persistence] cookie round-trip returns the same log
 - ✅ [persistence] tampered cookie is rejected (ignored, never trusted)
 - ✅ [persistence] seed order ids are deterministic across cold starts (grp_seed_NN)
@@ -146,7 +147,7 @@ All checks passed.
 - ✅ [reviews] admin can remove a held review
 - ✅ [reviews] reviews persist across instances (replayed from the cookie log)
 - ✅ [reviews] reviews never touch the ledger (books still balance)
-- ✅ [i18n] every phrase has English and Hindi text (560 phrases)
+- ✅ [i18n] every phrase has English and Hindi text (561 phrases)
 - ✅ [i18n] every Hindi translation is written in Devanagari
 - ✅ [i18n] placeholders like {n} match between English and Hindi
 - ✅ [i18n] client components only use keys that exist in the dictionary
@@ -171,7 +172,16 @@ All checks passed.
 - ✅ [claude] picks are trimmed to the shopper's budget on the server (total 34900)
 - ✅ [claude] model wording with a price or discount is replaced; DB price still shown
 - ✅ [claude] manipulation and off-topic intents are declined with no products
-- ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (42 events)
+- ✅ [buyer-privacy] the owner gets a view of their multi-seller order
+- ✅ [buyer-privacy] buyer view contains no commission, payout, bank, tax or settlement field
+- ✅ [buyer-privacy] buyer view exposes only whitelisted keys
+- ✅ [buyer-privacy] a different customer cannot open the order (same as not found)
+- ✅ [buyer-privacy] a seller role is not an owner either
+- ✅ [buyer-privacy] an admin can open it
+- ✅ [buyer-privacy] unknown order ids return null
+- ✅ [buyer-privacy] refund shows to the buyer as an amount only
+- ✅ [buyer-privacy] control: the internal order still carries commission (the DTO is what hides it)
+- ✅ [ledger] ledger reconciles to ₹0.00 after the whole suite (45 events)
 - ✅ [claude] without a key the assistant is exactly the rules-based one
 - ✅ [claude] injection attempts and greetings never reach the model
 - ✅ [claude] model picks become cards with DB prices and a cart suggestion
