@@ -20,7 +20,10 @@
     "growth:test": "tsx scripts/growth-test.ts",
     "dev:db": "tsx scripts/dev-db.ts",
     "e2e:growth": "node scripts/e2e-growth.mjs",
-    "growth:live": "tsx scripts/growth-live.ts"
+    "growth:live": "tsx scripts/growth-live.ts",
+    "auth:smoke": "tsx scripts/auth-smoke.ts",
+    "auth:build": "bash scripts/build-auth.sh",
+    "auth:test": "tsx scripts/auth-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

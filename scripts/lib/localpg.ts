@@ -27,6 +27,14 @@ export interface LocalPg {
   stop(): Promise<void>;
 }
 
+/** Applies supabase/migrations in order (pgvector statements stripped). */
+export async function applyMigrations(pool: pg.Pool) {
+  for (const f of readdirSync(migrationsDir).filter((x) => x.endsWith(".sql")).sort()) {
+    try { await pool.query(stripVector(f, readFileSync(join(migrationsDir, f), "utf8"))); }
+    catch (e) { throw new Error(`migration ${f} failed: ${(e as Error).message}`); }
+  }
+}
+
 export async function startLocalPostgres(opts: { dir?: string; port?: number; persistent?: boolean; maxConnections?: number; skipMigrations?: boolean } = {}): Promise<LocalPg> {
   const dir = opts.dir ?? mkdtempSync(join(tmpdir(), "bazaar-pg-"));
   const port = opts.port ?? (await freePort());
