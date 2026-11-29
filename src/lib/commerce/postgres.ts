@@ -3,7 +3,7 @@
  * advance_order_server, refund_order, release_group), so each is atomic in the database and the same code works over
  * PGlite in tests and a real Postgres in production. Server-side only: it needs a role that may execute those functions.
  */
-import { checkPincode } from "../store";
+import { checkPincode } from "../delivery";
 import type { CheckoutOk, CommerceCheckoutInput, CommerceOrder, CommerceSnapshot, CommerceStore } from "./port";
 import type { OrderStatus } from "../types";
 

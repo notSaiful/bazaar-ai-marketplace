@@ -35,6 +35,9 @@ Paid AI never runs by default. It needs `AI_PAID_ENABLED=1`, an API key, `AI_DAI
 - Open redirects blocked (`safeNext`). Service key is never read by the app; only the publishable key is used.
 - Not covered yet: rate limiting of login (rely on the auth server's limits, configure on hosted), MFA, CAPTCHA, email-link scanners consuming one-time codes.
 
+## Catalogue visibility (migration 0012)
+Shoppers read products through column-level grants: `flag_reason`, `moderation_note` and the embedding are not readable by `anon`/`authenticated` at all. The storefront queries as the viewer, so a suspended shop's products, drafts and held reviews are invisible without any application filter to forget. Reviews: only through `submit_review` (paid order required, one per customer, hold on links/instruction-like text); direct inserts and updates are denied; ratings are derived by trigger. Covered by `npm run catalogue:test` and `npm run e2e:storefront`.
+
 ## Open risks
 1. **Auth is a demo role cookie** (`DEMO_MODE`). Set `DEMO_MODE=off` and wire Supabase Auth before any real use.
 2. ~~Buyer can see other sellers' commission/payout~~ fixed, see above.

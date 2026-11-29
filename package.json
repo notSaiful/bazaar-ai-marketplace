@@ -24,7 +24,9 @@
     "auth:smoke": "tsx scripts/auth-smoke.ts",
     "auth:build": "bash scripts/build-auth.sh",
     "auth:test": "tsx scripts/auth-test.ts",
-    "e2e:auth": "tsx scripts/e2e-auth.ts"
+    "e2e:auth": "tsx scripts/e2e-auth.ts",
+    "catalogue:test": "tsx scripts/catalogue-test.ts",
+    "e2e:storefront": "tsx scripts/e2e-storefront.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

@@ -176,9 +176,9 @@ function docTokens(p: Product) {
   };
 }
 
-export function search(q: string, opts: SearchOpts = {}) {
+/** The ranker as a pure function over a product list, so the same ranking runs over the memory store and over rows read from PostgreSQL. */
+export function searchIn(all: Product[], q: string, opts: SearchOpts = {}) {
   const t0 = performance.now();
-  const all = liveProducts();
   const parsed = parseQuery(q, all);
   const maxP = opts.max ?? parsed.maxPrice;
   const minP = opts.min ?? parsed.minPrice;
@@ -211,7 +211,9 @@ export function search(q: string, opts: SearchOpts = {}) {
       }
       if (s) sem.set(p.id, s);
     }
-    const rank = (m: Map<string, number>) => new Map([...m.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).map(([id], i) => [id, i + 1]));
+    // Ties are broken by title, never by id: the ranking must not depend on how a storage backend happens to name its rows.
+    const titleOf = new Map(all.map((p) => [p.id, p.title]));
+    const rank = (m: Map<string, number>) => new Map([...m.entries()].sort((a, b) => b[1] - a[1] || (titleOf.get(a[0]) ?? a[0]).localeCompare(titleOf.get(b[0]) ?? b[0]) || a[0].localeCompare(b[0])).map(([id], i) => [id, i + 1]));
     const rk = rank(kw), rs = rank(sem);
     const fused = new Map<string, number>();
     for (const [id, r] of rk) fused.set(id, (fused.get(id) ?? 0) + 1 / (60 + r));
@@ -242,5 +244,7 @@ export function search(q: string, opts: SearchOpts = {}) {
   const hits: SearchHit[] = pool.slice(0, opts.limit ?? 60).map((p) => ({ product: p, score: kw.get(p.id) ?? 0, why: (why.get(p.id) ?? []).slice(0, 3) }));
   return { hits, total: pool.length, parsed, ms: Math.round((performance.now() - t0) * 100) / 100, mode: "hybrid (keyword + concept, RRF)" };
 }
+
+export const search = (q: string, opts: SearchOpts = {}) => searchIn(liveProducts(), q, opts);
 
 export const categoryName = (slug: string) => CATEGORIES.find((c) => c.slug === slug)?.name ?? slug;

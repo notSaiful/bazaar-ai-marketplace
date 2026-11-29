@@ -1,3 +1,4 @@
+import { getSeller } from "@/lib/store";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { getSession } from "@/lib/session";
@@ -21,7 +22,7 @@ export default async function WishlistPage() {
       {items.length === 0 ? (
         <EmptyState emoji="♡" title={t("shop.wish.empty", s.lang)} hint={t("shop.wish.emptyHint", s.lang)} action={<Link href="/search" className={btn("primary")}>{t("shop.wish.browse", s.lang)}</Link>} />
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} seller={getSeller(p.sellerId)} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
       )}
     </div>
   );

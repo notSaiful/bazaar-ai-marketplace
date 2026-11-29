@@ -9,6 +9,8 @@ import { AD_SEED, PRODUCT_SEED, SELLER_SEED } from "./catalog";
 import { KEY_RE } from "./media-store";
 import { MAX_CAPTION, MAX_VIDEO_BYTES, MAX_VIDEO_SECONDS, MIN_VIDEO_SECONDS, VIDEO_MIME } from "./video";
 import { lineCommission, type Paise } from "./money";
+import { checkPincode } from "./delivery";
+export { checkPincode };
 import { hid, requestStore, decodeLog, type LogEntry } from "./state";
 import type {
   Ad,
@@ -262,16 +264,11 @@ export function priceCart(lines: CartLine[]): PricedCart {
 }
 
 const etaDays = (city: string) => (["Jaipur", "Moradabad"].includes(city) ? 3 : 4);
-const etaAt = (city: string) => new Date(clock() + etaDays(city) * 864e5).toISOString();
-function etaFor(city: string) {
+export const etaAt = (city: string) => new Date(clock() + etaDays(city) * 864e5).toISOString();
+export function etaFor(city: string) {
   return new Date(etaAt(city)).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short" });
 }
 
-export function checkPincode(pin: string): { ok: boolean; reason?: string } {
-  if (!/^[1-9]\d{5}$/.test(pin)) return { ok: false, reason: "Enter a valid 6-digit pincode" };
-  if (pin.startsWith("19") || pin.startsWith("79")) return { ok: false, reason: "Sorry, we don't deliver to this pincode yet" };
-  return { ok: true };
-}
 
 /* ---------------- checkout, stock reservation, payment ---------------- */
 

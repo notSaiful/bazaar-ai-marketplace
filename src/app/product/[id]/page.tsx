@@ -5,7 +5,10 @@ import { RecentlyViewed, RecordView } from "@/components/recently-viewed";
 import { ShareButton } from "@/components/share-button";
 import { CompareButton } from "@/components/compare";
 import { notFound } from "next/navigation";
-import { getProduct, getSeller, isVisible, publicReviews } from "@/lib/store";
+import { getCatalogue, viewerOwns } from "@/modules/catalogue";
+import { authMode } from "@/lib/auth/config";
+import { getAuth } from "@/lib/auth/session";
+import { RealReviewForm } from "@/components/real-review-form";
 import { accountName, getSession } from "@/lib/session";
 import { ReviewsSection } from "@/components/reviews";
 import { Stars } from "@/components/stars";
@@ -19,7 +22,7 @@ import { DICT, t, tn } from "@/lib/i18n";
 
 type P = Promise<{ id: string }>;
 export async function generateMetadata({ params }: { params: P }) {
-  const p = getProduct((await params).id);
+  const p = await (await getCatalogue()).getProduct((await params).id);
   const { lang } = await getSession();
   const hi = lang === "hi";
   return { title: (hi ? p?.titleHi : p?.title) ?? t("shop.product.meta", lang), description: hi ? p?.descriptionHi : p?.description };
@@ -28,13 +31,18 @@ export async function generateMetadata({ params }: { params: P }) {
 export default async function ProductPage({ params }: { params: P }) {
   const { id } = await params;
   const s = await getSession();
-  const p = getProduct(id);
+  const cat = await getCatalogue();
+  const p = await cat.getProduct(id);
   if (!p) notFound();
-  const owner = s.role === "admin" || (s.role === "seller" && s.sellerId === p.sellerId);
-  if (!isVisible(p) && !owner) notFound();
-  const seller = getSeller(p.sellerId)!;
+  const owner = await viewerOwns(p.sellerId);
+  if (!cat.isVisible(p) && !owner) notFound();
+  const seller = await cat.getSeller(p.sellerId);
+  if (!seller) notFound();
+  const real = authMode() === "supabase";
+  const signedIn = real ? !!(await getAuth()).user : false;
+  const demo = authMode() === "demo"; // demo-store features (compare, demo review form) exist only in demo mode
   const credit = PHOTO_CREDITS[p.id];
-  const reviews = publicReviews(p);
+  const reviews = cat.publicReviews(p);
   const ratingCount = p.ratingCount ?? reviews.length;
   const jsonLd = {
     "@context": "https://schema.org", "@type": "Product", name: p.title, description: p.description,
@@ -60,7 +68,7 @@ export default async function ProductPage({ params }: { params: P }) {
         )}
       </figure>
       <div className="space-y-6 md:pt-4">
-        {!isVisible(p) && <p className="rounded-xl bg-warn/15 px-4 py-2 text-sm text-warn">{t("shop.product.preview", L, { status: statusLabel })}</p>}
+        {!cat.isVisible(p) && <p className="rounded-xl bg-warn/15 px-4 py-2 text-sm text-warn">{t("shop.product.preview", L, { status: statusLabel })}</p>}
         <div>
           <Link href={`/store/${seller.id}`} className="text-sm text-muted hover:text-accent">{seller.name} · {seller.city}</Link>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
@@ -78,7 +86,7 @@ export default async function ProductPage({ params }: { params: P }) {
         </div>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="pt-2 text-sm text-muted">{t("shop.product.delivery", L, { city: seller.city })}</p>
-          {s.role === "customer" && <CompareButton item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />}
+          {demo && s.role === "customer" && <CompareButton item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />}
         </div>
         <section className="space-y-2 border-t border-line pt-6"><p className="leading-relaxed" lang={hi ? "hi" : undefined}>{hi ? p.descriptionHi : p.description}</p><p className="text-sm leading-relaxed text-muted" lang={hi ? "en" : "hi"}>{hi ? p.description : p.descriptionHi}</p></section>
         <details className="border-t border-line pt-4 text-sm"><summary className="cursor-pointer text-muted hover:text-fg">{t("shop.product.details", L)}</summary>
@@ -88,7 +96,7 @@ export default async function ProductPage({ params }: { params: P }) {
     </div>
     <StickyBuyBar targetId="buy-box" id={p.id} stock={p.stock} price={formatINR(p.price)} title={hi ? p.titleHi : p.title} />
     <RecordView item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />
-    <ReviewsSection p={p} canReview={s.role === "customer" && isVisible(p)} mine={p.reviews.find((r) => r.customerId === s.customerId)} defaultName={s.role === "customer" ? accountName(s.role, s.sellerId) : ""} lang={L} />
+    <ReviewsSection form={real ? (signedIn ? <RealReviewForm productId={p.id} /> : <p className="rounded-xl border border-line p-5 text-sm text-muted"><a href={`/login?next=/product/${p.id}`} className="text-fg underline">Sign in</a> to review products you have bought.</p>) : undefined} p={p} canReview={demo && s.role === "customer" && cat.isVisible(p)} mine={p.reviews.find((r) => r.customerId === s.customerId)} defaultName={s.role === "customer" ? accountName(s.role, s.sellerId) : ""} lang={L} />
     <RecentlyViewed exclude={p.id} />
     </div>
   );

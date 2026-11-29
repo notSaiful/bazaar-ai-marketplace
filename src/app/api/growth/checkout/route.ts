@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSql } from "@/lib/pg";
-import { checkPincode } from "@/lib/store";
+import { checkPincode } from "@/lib/delivery";
 import { funnelCheckout, getPublishedFunnel, recordEvent } from "@/modules/growth/repo";
 import { redirectTo, visitorFrom, withVisitor } from "@/modules/growth/visitor";
 import { getAuth } from "@/lib/auth/session";

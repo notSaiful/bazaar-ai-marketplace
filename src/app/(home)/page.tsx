@@ -3,7 +3,7 @@ import { RecentlyViewed } from "@/components/recently-viewed";
 import type { CSSProperties, ReactNode } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight } from "lucide-react";
 import { CATEGORIES } from "@/lib/catalog";
-import { db, liveProducts } from "@/lib/store";
+import { getCatalogue } from "@/modules/catalogue";
 import { getSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
@@ -31,9 +31,11 @@ function Panel({ children, className = "" }: { children: ReactNode; className?: 
 export default async function Home() {
   const s = await getSession();
   const hi = s.lang === "hi";
-  const live = liveProducts();
+  const cat = await getCatalogue();
+  const live = await cat.liveProducts();
   const catName = Object.fromEntries(CATEGORIES.map((c) => [c.slug, hi ? c.nameHi : c.name]));
-  const sellers = db().sellers;
+  const sellers = await cat.sellers();
+  const shopOf = (id: string) => sellers.find((x) => x.id === id);
   const sellerName = (id: string) => sellers.find((x) => x.id === id)?.name ?? "";
   // Newest first, but take turns across categories so one seller's batch upload doesn't fill the list.
   const byCat = CATEGORIES.map((c) => live.filter((p) => p.category === c.slug).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
@@ -64,7 +66,7 @@ export default async function Home() {
       <section aria-labelledby="pop">
         <SectionHead id="pop" title={t("featured", s.lang)} href="/search" cta={t("action.viewAll", s.lang)} />
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
-          {popular.map((p, i) => (i < 4 ? <div key={p.id}><ProductCard p={p} lang={s.lang} eager={i < 2} /></div> : <div key={p.id} data-reveal style={d((i % 4) * 80)}><ProductCard p={p} lang={s.lang} defer /></div>))}
+          {popular.map((p, i) => (i < 4 ? <div key={p.id}><ProductCard p={p} seller={shopOf(p.sellerId)} lang={s.lang} eager={i < 2} /></div> : <div key={p.id} data-reveal style={d((i % 4) * 80)}><ProductCard p={p} seller={shopOf(p.sellerId)} lang={s.lang} defer /></div>))}
         </div>
       </section>
 

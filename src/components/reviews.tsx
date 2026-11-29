@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { BadgeCheck } from "lucide-react";
 import type { Product } from "@/lib/types";
 import { publicReviews } from "@/lib/store";
@@ -11,7 +12,7 @@ const initials = (n: string) => n.split(/\s+/).filter(Boolean).slice(0, 2).map((
  * Product reviews: rating summary, star breakdown, list and the write-a-review form.
  * Review text is untrusted customer input: React renders it as text, and held reviews never show here.
  */
-export function ReviewsSection({ p, canReview, mine, defaultName, lang = "en" }: { p: Product; canReview: boolean; mine?: { held?: boolean }; defaultName: string; lang?: Lang }) {
+export function ReviewsSection({ p, canReview, mine, defaultName, lang = "en", form }: { p: Product; canReview: boolean; mine?: { held?: boolean }; defaultName: string; lang?: Lang; /** Real accounts supply their own (verified-purchase) form here; the demo logic below is then skipped. */ form?: ReactNode }) {
   const list = publicReviews(p);
   const total = p.ratingCount ?? list.length;
   // The breakdown uses written reviews (seed ratings have no per-star detail).
@@ -43,13 +44,14 @@ export function ReviewsSection({ p, canReview, mine, defaultName, lang = "en" }:
               ))}
             </ul>
           </div>
-          {canReview && !mine && <ReviewForm productId={p.id} defaultName={defaultName} />}
-          {canReview && mine && (
+          {form}
+          {!form && canReview && !mine && <ReviewForm productId={p.id} defaultName={defaultName} />}
+          {!form && canReview && mine && (
             <p role="status" className="rounded-xl border border-line p-5 text-sm text-muted">
               {mine.held ? t("shop.reviews.held", lang) : t("shop.reviews.thanks", lang)}
             </p>
           )}
-          {!canReview && <p className="rounded-xl border border-line p-5 text-sm text-muted">{t("shop.reviews.switch", lang)}</p>}
+          {!form && !canReview && <p className="rounded-xl border border-line p-5 text-sm text-muted">{t("shop.reviews.switch", lang)}</p>}
         </div>
         {list.length === 0 ? (
           <p className="rounded-xl border border-dashed border-line p-8 text-center text-sm text-muted">{t("shop.reviews.none", lang)}</p>

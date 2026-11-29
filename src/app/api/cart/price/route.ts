@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { priceCart } from "@/lib/store";
+import { getCatalogue } from "@/modules/catalogue";
 
 export const dynamic = "force-dynamic";
 const Body = z.object({ lines: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(99) })).max(50) });
@@ -9,7 +9,7 @@ const Body = z.object({ lines: z.array(z.object({ productId: z.string(), qty: z.
 export async function POST(req: Request) {
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Invalid cart" }, { status: 400 });
-  const c = priceCart(p.data.lines);
+  const c = await (await getCatalogue()).priceCart(p.data.lines);
   return NextResponse.json({
     total: c.total,
     count: c.count,

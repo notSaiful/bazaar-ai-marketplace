@@ -52,3 +52,9 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 **D-21 Real accounts only see what is really stored in PostgreSQL.** Until a page is migrated it is fenced in `src/proxy.ts` (`MEMORY_PAGES`, `MEMORY_API`) with a "being moved to the database" notice or 503, instead of showing demo data to a real account. Removing an entry from that list is the act of declaring a page migrated.
 
 **D-22 A seller is a membership, not a role claim.** `shop_members` feeds `my_vendor_ids()`, so RLS policies, team features and tenant isolation use one mechanism; the only JWT role is `admin`, set by the server.
+
+**D-23 One catalogue interface, two adapters.** Customer pages read through `getCatalogue()`: the memory adapter in demo/unconfigured mode, the PostgreSQL adapter (as the viewer) in real mode. Both return the same `Product`/`Seller` shapes so templates do not fork. The search ranker is a pure function (`searchIn`) so identical ranking runs over either source.
+
+**D-24 Rankings must not depend on storage ids.** Ties are broken by title; the old id-based tie-break made results differ between backends and hid a budget-starvation flaw in the demo assistant (now fixed and tested).
+
+**D-25 The migration checklist is generated, not hand-written.** `python3 scripts/audit-memory-store.py` writes `docs/MEMORY_STORE_AUDIT.md`. PostgreSQL adoption is declared complete only when it lists no unfinished application files.

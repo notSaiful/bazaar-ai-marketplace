@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { QuickViewButton } from "./quick-view";
 import type { Product } from "@/lib/types";
-import { getSeller } from "@/lib/store";
 import { formatINR } from "@/lib/money";
 import { t } from "@/lib/i18n";
 import { artUrl } from "@/lib/utils";
@@ -11,8 +10,7 @@ import { HeartButton } from "./wishlist";
 import { DeferredArt } from "./deferred-art";
 
 /** `defer` mounts the photo only near the viewport (use for cards past the first row). */
-export function ProductCard({ p, lang = "en", why, eager, defer }: { p: Product; lang?: "en" | "hi"; why?: string[]; eager?: boolean; defer?: boolean }) {
-  const seller = getSeller(p.sellerId);
+export function ProductCard({ p, seller, lang = "en", why, eager, defer }: { p: Product; seller?: { name: string; emoji: string; hue: number }; lang?: "en" | "hi"; why?: string[]; eager?: boolean; defer?: boolean }) {
   const name = lang === "hi" ? p.titleHi : p.title;
   return (
     <article className="group flex flex-col gap-3">

@@ -107,9 +107,15 @@ export function assistantRespond(message: string, cart: CartLine[] = []): Assist
   if (segments.length > 1) {
     // Every part of the request gets one item; the budget is shared fairly (unspent money carries forward).
     let remaining = budget;
+    // The cheapest in-stock option for every part: money is never spent on an early part if a later part could then not be afforded at all.
+    const cheapest = segments.map((seg) => Math.min(...search(seg, { limit: 12 }).hits.filter((h) => h.product.stock >= 1 && !used.has(h.product.id)).map((h) => h.product.price), Infinity));
     segments.forEach((seg, i) => {
-      const share = remaining === undefined ? undefined : Math.floor(remaining / (segments.length - i));
+      const later = cheapest.slice(i + 1).filter(Number.isFinite).reduce((a, b) => a + b, 0);
+      const room = remaining === undefined ? undefined : Math.max(0, remaining - later);
+      const fair = remaining === undefined ? undefined : Math.floor(remaining / (segments.length - i));
+      const share = fair === undefined || room === undefined ? undefined : Math.min(fair, room);
       let got = gather(seg, 1, share);
+      if (!got.length && room !== undefined) got = gather(seg, 1, room);
       if (!got.length && remaining !== undefined) got = gather(seg, 1, remaining);
       for (const g of got) { picks.push(g); used.add(g.p.id); if (remaining !== undefined) remaining -= g.p.price; }
     });

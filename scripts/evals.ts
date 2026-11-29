@@ -319,6 +319,8 @@ const golden: [string, string[]][] = [
   check(g, "“diwali ke liye diya” returns diyas, not kurtas or sarees", dd.includes("p_09") && !dd.includes("p_07") && !dd.includes("p_02"), dd.join());
   const r = assistantRespond("maa ke liye gift 2000 tak, kuch festive aur ek chai bhi", []);
   const cats = r.cards.map((c) => S.getProduct(c.id)!);
+  const feasible = assistantRespond("diya aur chai aur jhumka 2500 tak", []);
+  check(g, "no part of a multi-part request is starved of budget when a combination exists (diya + chai + jhumka within ₹2,500)", feasible.cards.length === 3 && (feasible.suggestedTotal ?? 0) <= 250000, feasible.cards.map((c) => c.title).join(" | "));
   check(g, "multi-part request returns one item per part within budget (gift + festive + chai)", r.cards.length >= 3 && cats.some((p) => p.tags.includes("chai")) && (r.suggestedTotal ?? 0) <= 200000, r.cards.map((c) => c.title).join(" | "));
 }
 

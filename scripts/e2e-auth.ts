@@ -51,7 +51,10 @@ async function main() {
     const roleTry = await anon.ctx.request.post(`${BASE}/api/role?role=admin`); ok("the demo role switcher refuses to work with real accounts", roleTry.status() === 403 || roleTry.status() === 503);
     await anon.page.goto(BASE + "/"); ok("there is no demo role switcher on the real site", (await body(anon.page)).includes("Sign in") && !(await anon.page.locator("select[aria-label*='role' i]").count()));
     ok("the in-memory demo checkout is closed to real accounts (503, not demo data)", (await anon.ctx.request.post(`${BASE}/api/checkout`, { data: {} })).status() === 503);
-    await anon.page.goto(BASE + "/cart"); ok("demo-backed pages say they are being moved, they do not show demo data as real", /moved to the database/i.test(await body(anon.page)));
+    await anon.page.goto(BASE + "/checkout"); const fenced1 = /moved to the database/i.test(await body(anon.page));
+    await anon.page.goto(BASE + "/wishlist"); const fenced2 = /moved to the database/i.test(await body(anon.page));
+    ok("pages still on the demo store say they are being moved, they do not show demo data as real (/checkout, /wishlist)", fenced1 && fenced2);
+    await anon.page.goto(BASE + "/cart"); ok("the cart, now on PostgreSQL, is open to real accounts", !/moved to the database/i.test(await body(anon.page)));
 
     /* ---- seller registers, confirms email, registers a shop ---- */
     const seller = await newUser();
