@@ -1,5 +1,9 @@
 import { z } from "zod";
 
+/** Models often return one item where a list is expected. Accept that shape slip; every content limit below is still enforced. */
+const list = <T extends z.ZodTypeAny>(item: T, min: number, max: number) =>
+  z.preprocess((v) => (v === undefined || v === null || Array.isArray(v) ? v : [v]), z.array(item).min(min).max(max));
+
 export const OBJECTIVES = ["sales", "awareness", "clearance", "launch"] as const;
 export const CHANNELS = ["instagram", "facebook", "youtube", "whatsapp", "email", "other"] as const;
 
@@ -16,18 +20,18 @@ export type CampaignInputT = z.infer<typeof CampaignInput>;
 /** What the model may propose. Everything here is a hypothesis for the seller to review; none of it is a verified result. */
 export const StrategySchema = z.object({
   positioning: z.string().min(5).max(400),
-  audienceHypotheses: z.array(z.object({ segment: z.string().min(2).max(120), why: z.string().min(2).max(240) })).min(1).max(4),
-  angles: z.array(z.object({ name: z.string().min(2).max(60), hook: z.string().min(2).max(160) })).min(2).max(4),
-  captions: z.array(z.string().min(5).max(280)).min(2).max(5),
-  hashtags: z.array(z.string().regex(/^#[\p{L}\p{N}_]{2,30}$/u)).max(10),
-  reelScripts: z.array(z.object({
+  audienceHypotheses: list(z.object({ segment: z.string().min(2).max(120), why: z.string().min(2).max(240) }), 1, 4),
+  angles: list(z.object({ name: z.string().min(2).max(60), hook: z.string().min(2).max(160) }), 2, 4),
+  captions: list(z.string().min(5).max(280), 2, 5),
+  hashtags: list(z.string().regex(/^#[\p{L}\p{N}_]{2,30}$/u), 0, 10),
+  reelScripts: list(z.object({
     title: z.string().min(2).max(80),
-    scenes: z.array(z.object({ seconds: z.number().min(1).max(15), visual: z.string().min(2).max(160), voiceover: z.string().min(2).max(200) })).min(3).max(6),
-  })).min(1).max(3),
-  callsToAction: z.array(z.string().min(2).max(60)).min(1).max(4),
-  landingSections: z.array(z.object({ type: z.enum(["hero", "benefits", "story", "faq"]), heading: z.string().min(2).max(100), body: z.string().min(2).max(400) })).min(3).max(6),
-  calendar: z.array(z.object({ day: z.number().int().min(1).max(30), platform: z.enum(["instagram", "facebook", "youtube", "whatsapp"]), idea: z.string().min(2).max(160) })).max(10),
-  metricsToWatch: z.array(z.string().min(2).max(80)).min(2).max(6),
+    scenes: list(z.object({ seconds: z.coerce.number().min(1).max(15), visual: z.string().min(2).max(160), voiceover: z.string().min(2).max(200) }), 3, 6),
+  }), 1, 3),
+  callsToAction: list(z.string().min(2).max(60), 1, 4),
+  landingSections: list(z.object({ type: z.enum(["hero", "benefits", "story", "faq"]), heading: z.string().min(2).max(100), body: z.string().min(2).max(400) }), 3, 6),
+  calendar: list(z.object({ day: z.coerce.number().int().min(1).max(30), platform: z.enum(["instagram", "facebook", "youtube", "whatsapp"]), idea: z.string().min(2).max(160) }), 0, 10),
+  metricsToWatch: list(z.string().min(2).max(80), 2, 6),
   budgetNote: z.string().min(2).max(240),
 });
 export type Strategy = z.infer<typeof StrategySchema>;

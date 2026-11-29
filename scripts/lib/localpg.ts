@@ -4,7 +4,7 @@
  */
 import EmbeddedPostgres from "embedded-postgres";
 import pg from "pg";
-import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { createServer } from "node:net";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
@@ -27,17 +27,18 @@ export interface LocalPg {
   stop(): Promise<void>;
 }
 
-export async function startLocalPostgres(opts: { dir?: string; port?: number; persistent?: boolean; maxConnections?: number } = {}): Promise<LocalPg> {
+export async function startLocalPostgres(opts: { dir?: string; port?: number; persistent?: boolean; maxConnections?: number; skipMigrations?: boolean } = {}): Promise<LocalPg> {
   const dir = opts.dir ?? mkdtempSync(join(tmpdir(), "bazaar-pg-"));
   const port = opts.port ?? (await freePort());
   const server = new EmbeddedPostgres({ databaseDir: join(dir, "data"), user: "postgres", password: "postgres", port, persistent: opts.persistent ?? false, onLog: () => {}, onError: () => {} });
-  await server.initialise();
+  const existing = existsSync(join(dir, "data", "PG_VERSION"));
+  if (!existing) await server.initialise();
   await server.start();
-  await server.createDatabase("bazaar");
+  if (!existing) await server.createDatabase("bazaar");
   const url = `postgres://postgres:postgres@localhost:${port}/bazaar`;
   const pool = new pg.Pool({ connectionString: url, max: opts.maxConnections ?? 30 });
-  await pool.query(SUPABASE_SHIM);
-  for (const f of readdirSync(migrationsDir).filter((x) => x.endsWith(".sql")).sort()) {
+  if (!opts.skipMigrations && !existing) await pool.query(SUPABASE_SHIM);
+  if (!opts.skipMigrations && !existing) for (const f of readdirSync(migrationsDir).filter((x) => x.endsWith(".sql")).sort()) {
     try { await pool.query(stripVector(f, readFileSync(join(migrationsDir, f), "utf8"))); }
     catch (e) { await server.stop(); throw new Error(`migration ${f} failed: ${(e as Error).message}`); }
   }

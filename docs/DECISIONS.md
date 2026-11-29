@@ -40,3 +40,9 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 **D-15 Parity gate for the Postgres migration.** Full "156 evals pass on Postgres" requires moving reads, search and analytics, which is later work. The gate for each phase is `npm run parity` (money path now), extended scenario by scenario, mutation-tested so a broken SQL rule is caught. Adapter switching happens behind a flag with memory as default until a phase passes.
 
 **D-16 AI default is non-paid.** Local Ollama is the only configured model provider; Anthropic and others are opt-in with an explicit enable flag, a key and a daily budget (see the AI layer).
+
+**D-17 Growth Studio is Postgres-native and local-only for now.** It is new code, so it does not inherit the memory store. Migration 0010 exists in the repo and in the local/dev and test databases, and is deliberately NOT applied to the hosted project (frozen until the owner confirms the environment). `DATABASE_URL` points the app at a local Postgres (`npm run dev:db`); without it Growth Studio says so instead of pretending.
+
+**D-18 Marketing numbers are never invented.** Each report separates measured (first-party events and paid orders created through the page), seller-reported (ad spend, entered by the seller) and unavailable (impressions, reach, platform clicks). Purchases are recorded by a database trigger, social posts can never be 'published' (only 'published_manually' by the seller's attestation), and AI output is stored as hypotheses with provider/model/prompt version and a mocked flag.
+
+**D-19 Local AI is slow, so generation is a background job.** The local model produces ~9 tokens/s; a full strategy takes minutes. The request returns at once, the page shows a status banner and refreshes itself. Requires a long-lived server process; a queue is needed on serverless hosts.

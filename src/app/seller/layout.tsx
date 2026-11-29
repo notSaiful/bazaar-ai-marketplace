@@ -11,6 +11,7 @@ const NAV = [
   { href: "/seller/products", key: "nav.products" },
   { href: "/seller/orders", key: "nav.orders" },
   { href: "/seller/earnings", key: "nav.earnings" },
+  { href: "/seller/growth", key: "seller.nav.growth" },
   { href: "/seller/ads", key: "seller.nav.ads" },
 ];
 

@@ -6,8 +6,8 @@
  * Only orders and ledger rows created by a scenario are compared (memory also holds seeded demo history).
  */
 import { randomUUID } from "node:crypto";
+import { seedPostgres } from "./lib/seed";
 import * as S from "../src/lib/store";
-import type { PGlite } from "@electric-sql/pglite";
 import { bootDatabase } from "./db-test";
 import { memoryCommerce } from "../src/lib/commerce/memory";
 import { postgresCommerce } from "../src/lib/commerce/postgres";
@@ -31,26 +31,6 @@ interface Env {
   setStock: (productKey: string, n: number) => Promise<void>;
   setPrice: (productKey: string, paise: number) => Promise<void>;
   setSellerStatus: (sellerKey: string, status: "active" | "suspended") => Promise<void>;
-}
-
-/* ---------- seed Postgres from the memory seed ---------- */
-async function seedPostgres(db: PGlite) {
-  const d = S.db();
-  const sellerIds = new Map<string, string>();
-  const productIds = new Map<string, string>();
-  for (const s of d.sellers) {
-    const owner = randomUUID(), vid = randomUUID();
-    await db.query("insert into auth.users (id, aud, role, email) values ($1,'authenticated','authenticated',$2)", [owner, `${s.id}@seed.test`]);
-    await db.query("insert into vendors (id, owner_id, name, slug, status, commission_bps) values ($1,$2,$3,$4,$5::seller_status,$6)", [vid, owner, s.name, s.slug, s.status, s.commissionBps]);
-    sellerIds.set(s.id, vid);
-  }
-  for (const p of d.products) {
-    const id = randomUUID();
-    await db.query("insert into products (id, vendor_id, title, category, price_paise, mrp_paise, stock, status, low_stock_threshold) values ($1,$2,$3,$4,$5,$6,$7,$8::product_status,$9)",
-      [id, sellerIds.get(p.sellerId), p.title, p.category, p.price, Math.max(p.mrp, p.price), p.stock, p.status, p.lowStockThreshold]);
-    productIds.set(p.id, id);
-  }
-  return { sellerIds, productIds };
 }
 
 const rev = (m: Map<string, string>) => new Map([...m].map(([k, v]) => [v, k]));

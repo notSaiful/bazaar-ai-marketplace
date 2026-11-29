@@ -74,6 +74,7 @@ async function main() {
     const base = (await import("../src/modules/growth/generate")).sampleStrategy("Diwali Lights", "sales", [{ title: "Brass Diya Set", pricePaise: 49900, stock: 20, unitsSold30d: 0 }]);
     base.captions = ["Only ₹1 today! 50% off sale on the Brass Diya Set", "Brass Diya Set at ₹499"];
     base.landingSections[0].body = "Free shipping on everything";
+    base.positioning = "Brass diyas for just 5 rupees, the lowest price in India";
     return { text: JSON.stringify(base), inputTokens: 1, outputTokens: 1, model: "fake-liar" };
   } };
   const g2 = await generateCampaign(sql, vA, cA, { provider: liar, env: noModel });
@@ -81,8 +82,10 @@ async function main() {
   check("an invented price and a discount claim are flagged on the asset", g2.ok && flagged[0].warnings.some((w) => /₹1 /.test(w)) && flagged[0].warnings.some((w) => /discount|sale|free delivery/i.test(w)));
   check("a catalogue price is not flagged", flagged[1].warnings.length === 0);
   check("an invented 'free shipping' claim in the landing page is reported", (g2.warnings ?? []).some((w) => /free delivery|discount/i.test(w)));
+  check("an invented price in the positioning text (not only captions) is reported", (g2.warnings ?? []).some((w) => /₹5 /.test(w)));
   check("regenerating replaces the draft assets instead of piling up", (await G.getCampaign(sql, vA, cA)).assets.filter((a) => a.kind === "hashtags").length === 1);
   check("grounding helper: catalogue price ok, other price and percent-off flagged", groundingWarnings("₹499 only", [49900]).length === 0 && groundingWarnings("₹100 only", [49900]).length === 1 && groundingWarnings("50% off today", [49900]).length === 1);
+  check("grounding helper: amounts written after the currency are checked too (799 INR, 5 rupees, 250/-)", groundingWarnings("priced at 499 INR", [49900]).length === 0 && groundingWarnings("priced at 799 INR", [49900]).length === 1 && groundingWarnings("just 5 rupees", [49900]).length === 1 && groundingWarnings("only 250/-", [49900]).length === 1 && groundingWarnings("27 left, 4 colours", [49900]).length === 0);
   await generateCampaign(sql, vA, cA, { env: noModel });
   await generateCampaign(sql, vB, cB, { env: noModel });
   check("a seller cannot generate for another seller's campaign", await rejects(generateCampaign(sql, vB, cA, { env: noModel }), /not found/i));

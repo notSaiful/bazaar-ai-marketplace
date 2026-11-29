@@ -37,5 +37,8 @@ Money is integer paise; server owns prices, stock and refunds; AI only proposes;
 ## Commerce port (added 2026-11-29, approved migration path)
 `src/lib/commerce/port.ts` defines `CommerceStore` (createCheckout, capturePayment, failPayment, advanceOrder, refundOrder, snapshot). `memory.ts` wraps the existing store; `postgres.ts` calls atomic SQL functions (migration 0009 and earlier) through a tiny `Sql` interface, so the same adapter runs on PGlite in tests and on Postgres in production. `scripts/commerce-parity.ts` is the gate: both adapters must produce identical state after every scenario. The app has **not** been switched to the port yet; call sites still use `store.ts`.
 
+## Growth Studio (Postgres-native, added 2026-11-29)
+`src/modules/growth/` (repository with explicit ownership checks, grounded AI generation, typed-tool copilot, visitor cookie), `src/lib/pg.ts` (pool from `DATABASE_URL`), pages under `/seller/growth` and public `/c/[slug]`, API routes under `/api/growth/*`. Reads and writes go to PostgreSQL through the same `Sql` interface as the commerce adapter. Local real Postgres: `scripts/lib/localpg.ts`, `npm run dev:db`.
+
 ## Target (approved; remaining work tracked in PROGRESS.md)
 `Store` interface with two adapters (in-memory log, Postgres). Server actions call the interface. Postgres adapter calls the existing SQL functions (`reserve_stock`, `capture_payment`, `advance_order`, `refund_order`) through the service role, with user-facing reads through RLS. Switch default after the eval suite passes on both. Growth Studio and further modules get their own folders under `src/modules/<domain>` rather than growing `store.ts`.

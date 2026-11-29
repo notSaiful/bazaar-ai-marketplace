@@ -10,6 +10,9 @@
 | `npm run e2e` | real-browser journeys on two production servers sharing only cookies (`SHARED_STATE=off PORT=3101 npm start & ... 3102`, then `npm run e2e`; needs Chrome) | 93/93 pass |
 | `npm run db:test` | migrations 0001-0009 on PGlite + `supabase/tests/*.test.sql` | PASS privacy (43), PASS rls_and_ledger (35) |
 | `npm run parity` | 16 scenarios through the memory and Postgres commerce adapters in lockstep; compares stock, order states, commission/payout, ledger rows, reconciliation | 16/16 |
+| `npm run concurrency` | genuine races on real PostgreSQL 17.12 (embedded-postgres): last unit, oversubscription, idempotency, duplicate webhook/refund/accept, payment-vs-cancel | 16/16 |
+| `npm run growth:test` | Growth Studio on real Postgres: grounding, funnel, attribution vs real orders, RLS isolation, consent, copilot | 66/66 |
+| `npm run e2e:growth` | browser journey seller -> buyer -> attributed result (needs `npm run dev:db`, app started with DATABASE_URL and AI_PROVIDER=mock) | 20/20 |
 | Same SQL tests on hosted `bazaar-ai` (rolled back) | 43 + 35 | pass |
 
 Parity harness quality: it was mutation-tested. Removing the SQL stock clamp produced 4 failures. Changing commission rounding to `+ 4999` was first NOT detected (the scenarios never hit a half-paise boundary); boundary scenarios were added and the mutation is now caught.

@@ -18,9 +18,11 @@ export interface Fact { title: string; pricePaise: number; stock: number; unitsS
 export function groundingWarnings(text: string, allowedPaise: number[]): string[] {
   const allowed = new Set(allowedPaise.map((p) => p / 100));
   const out: string[] = [];
-  for (const m of text.matchAll(/(?:₹|Rs\.?|INR)\s?([\d,]+(?:\.\d{1,2})?)/gi)) {
+  // Amounts written before the currency (₹499, Rs 499, INR 499) and after it (499 INR, 499 rupees, 499/-).
+  const amounts = [...text.matchAll(/(?:₹|Rs\.?|INR)\s?([\d,]+(?:\.\d{1,2})?)/gi), ...text.matchAll(/([\d,]+(?:\.\d{1,2})?)\s?(?:INR|rupees?|Rs\b\.?|\/-)/gi)];
+  for (const m of amounts) {
     const v = Number(m[1].replace(/,/g, ""));
-    if (!allowed.has(v)) out.push(`The price ₹${v} is not a price in your catalogue`);
+    if (Number.isFinite(v) && !allowed.has(v)) out.push(`The price ₹${v} is not a price in your catalogue`);
   }
   if (/\b\d{1,3}\s?%\s?(off|discount)|\b(flat|upto|up to)\b[^.]{0,20}\boff\b|\bsale\b|\bdiscount\b|\bfree (shipping|delivery)\b/i.test(text))
     out.push("Mentions a discount, sale or free delivery that is not configured in the marketplace");
@@ -82,7 +84,11 @@ export async function generateCampaign(sql: Sql, vendorId: string, campaignId: s
       "Use only the facts provided. Do not invent product features, materials, certifications, ratings, reviews or customer quotes.",
       "Do not state any price except those provided. Do not mention discounts, sales, offers or free shipping: none are configured.",
       "Everything you write is a hypothesis for the seller to review, not a verified result.",
-      "Keys: positioning, audienceHypotheses[{segment,why}], angles[{name,hook}], captions[], hashtags[] (start with #), reelScripts[{title,scenes[{seconds,visual,voiceover}]}], callsToAction[], landingSections[{type: hero|benefits|story|faq, heading, body}], calendar[{day,platform: instagram|facebook|youtube|whatsapp,idea}], metricsToWatch[], budgetNote.",
+      "Keys and HARD LIMITS (output is rejected if any is broken; keep everything short):",
+      "positioning (string, max 300 chars); audienceHypotheses (2 items {segment max 80, why max 160}); angles (2 items {name max 40, hook max 120});",
+      "captions (exactly 3 strings, each 20 to 200 chars); hashtags (4 to 6 strings, each starting with # and one word); reelScripts (exactly 1 item {title max 60, scenes: 3 to 4 items {seconds 3 to 8, visual max 100, voiceover max 120}});",
+      "callsToAction (2 strings, each max 40 chars); landingSections (exactly 3 items {type one of hero|benefits|story, heading max 70, body max 250});",
+      "calendar (3 items {day 1 to 14, platform one of instagram|facebook|youtube|whatsapp, idea max 120}); metricsToWatch (3 strings max 60 chars); budgetNote (string max 200).",
     ].join("\n"),
     user: JSON.stringify(brief),
     sample: () => sampleStrategy(campaign.name, campaign.objective, facts),
@@ -97,7 +103,8 @@ export async function generateCampaign(sql: Sql, vendorId: string, campaignId: s
     ...s.reelScripts.map((rs) => ({ kind: "script", title: rs.title, body: rs, warnings: warn(rs.scenes.map((x) => x.voiceover + " " + x.visual).join(" ")) })),
     ...s.reelScripts.map((rs) => ({ kind: "reel_storyboard", title: `Storyboard: ${rs.title}`, body: { totalSeconds: rs.scenes.reduce((a, x) => a + x.seconds, 0), scenes: rs.scenes, note: "A storyboard to shoot or send to a video tool. It is not a finished video." }, warnings: [] as string[] })),
   ];
-  const landingWarnings = s.landingSections.flatMap((x) => warn(`${x.heading} ${x.body}`));
+  // Everything the model wrote is scanned, not only the captions: positioning, angles, calls to action and the page copy.
+  const landingWarnings = [...new Set([...s.landingSections.flatMap((x) => warn(`${x.heading} ${x.body}`)), ...warn(s.positioning), ...s.angles.flatMap((a) => warn(`${a.name} ${a.hook}`)), ...s.callsToAction.flatMap((c) => warn(c)), ...warn(s.budgetNote)])];
   await saveGenerated(sql, vendorId, campaignId, s, { ...r.meta, groundedOn: "catalogue and last-30-days sales", landingWarnings }, assets);
   return { ...r, warnings: [...new Set([...assets.flatMap((a) => a.warnings), ...landingWarnings])] };
 }

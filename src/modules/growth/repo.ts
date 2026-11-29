@@ -24,7 +24,7 @@ export async function createCampaign(sql: Sql, vendorId: string, raw: unknown): 
   return row.id;
 }
 
-export interface CampaignRow { id: string; name: string; objective: string; channel: string; status: string; budget_paise: number; reported_spend_paise: number | null; strategy: Partial<Strategy>; ai_meta: Record<string, unknown>; created_at: string; products: number }
+export interface CampaignRow { id: string; name: string; objective: string; channel: string; status: string; budget_paise: number; reported_spend_paise: number | null; strategy: Partial<Strategy>; ai_meta: Record<string, unknown>; created_at: string; products: number; generating?: boolean }
 export const listCampaigns = (sql: Sql, vendorId: string) => sql.query<CampaignRow>(
   `select c.id, c.name, c.objective, c.channel, c.status, c.budget_paise::float8 as budget_paise, c.reported_spend_paise::float8 as reported_spend_paise, c.strategy, c.ai_meta, c.created_at,
           (select count(*)::int from campaign_products cp where cp.campaign_id = c.id) as products
@@ -32,7 +32,8 @@ export const listCampaigns = (sql: Sql, vendorId: string) => sql.query<CampaignR
 
 export async function getCampaign(sql: Sql, vendorId: string, id: string) {
   await assertOwns(sql, vendorId, id);
-  const [campaign] = (await sql.query<CampaignRow>(`select c.*, c.budget_paise::float8 as budget_paise, c.reported_spend_paise::float8 as reported_spend_paise, 0 as products from campaigns c where id = $1::uuid`, [id]));
+  const [campaign] = (await sql.query<CampaignRow>(`select c.*, c.budget_paise::float8 as budget_paise, c.reported_spend_paise::float8 as reported_spend_paise, 0 as products,
+            (c.ai_meta->>'status' = 'generating' and (c.ai_meta->>'at')::timestamptz > now() - interval '10 minutes') as generating from campaigns c where id = $1::uuid`, [id]));
   const products = await sql.query<{ id: string; title: string; price_paise: number; stock: number; status: string }>(
     `select p.id, p.title, p.price_paise::float8 as price_paise, p.stock, p.status from campaign_products cp join products p on p.id = cp.product_id where cp.campaign_id = $1::uuid order by p.title`, [id]);
   const assets = await sql.query<{ id: string; kind: string; title: string; body: unknown; status: string; warnings: string[]; ai_generated: boolean }>("select id, kind, title, body, status, warnings, ai_generated from campaign_assets where campaign_id = $1::uuid order by created_at, kind", [id]);
@@ -137,4 +138,10 @@ export async function schedulePost(sql: Sql, vendorId: string, a: { campaignId: 
 export async function markPostedManually(sql: Sql, vendorId: string, postId: string, url?: string) {
   const r = await sql.query("update social_posts set status = 'published_manually', posted_url = $3 where id = $1::uuid and vendor_id = $2::uuid returning id", [postId, vendorId, url ?? null]);
   if (!r.length) throw new GrowthError("not_found", "Post not found");
+}
+
+/** Background-generation status shown in the UI (stored beside the AI metadata; replaced when generation succeeds). */
+export async function setGenerationState(sql: Sql, vendorId: string, campaignId: string, state: { status: "generating" | "failed"; error?: string }) {
+  await assertOwns(sql, vendorId, campaignId);
+  await sql.query("update campaigns set ai_meta = ai_meta || $2::jsonb, updated_at = now() where id = $1::uuid", [campaignId, JSON.stringify({ ...state, at: new Date().toISOString() })]);
 }

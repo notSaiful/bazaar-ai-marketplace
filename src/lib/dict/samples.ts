@@ -21,6 +21,7 @@ export const samples: Dict = {
   "samples.unavailable": { en: "This demo video is stored on another server. Showing the poster instead.", hi: "यह डेमो वीडियो किसी दूसरे सर्वर पर है, इसलिए पोस्टर दिखाया जा रहा है।" },
 
   "seller.nav.ads": { en: "Ads", hi: "विज्ञापन" },
+  "seller.nav.growth": { en: "Growth", hi: "ग्रोथ" },
   "seller.ads.title": { en: "Ads", hi: "विज्ञापन" },
   "seller.ads.sub": { en: "Short videos shown to shoppers in the Samples feed.", hi: "सैंपल फ़ीड में ग्राहकों को दिखने वाले छोटे वीडियो।" },
   "seller.ads.upload": { en: "Upload ad", hi: "विज्ञापन अपलोड करें" },
