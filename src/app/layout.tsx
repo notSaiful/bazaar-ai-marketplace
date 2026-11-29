@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { Metadata, Viewport } from "next";
 import { LogoMark } from "@/components/logo";
 import "./globals.css";
@@ -16,6 +17,7 @@ import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
 import { DeferredClock, DeferredOffline, DeferredShopUI } from "@/components/deferred-ui";
 import { TourStartButton } from "@/components/tour-start-button";
+import { ViewTransition } from "react";
 import { InstallAppButton } from "@/components/app-install";
 import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
@@ -46,7 +48,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             {!shop && <Suspense><SideNav d={sideNavData(s)} /></Suspense>}
             <div className={`flex min-w-0 flex-1 flex-col ${shop ? "pb-16 md:pb-0" : ""}`}>
               <Header />
-              <main id="main" className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 sm:py-10 ${shop ? "max-w-7xl" : "max-w-6xl"}`}>{children}</main>
+              <main id="main" className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 sm:py-10 ${shop ? "max-w-7xl" : "max-w-6xl"}`}><ViewTransition default="page">{children}</ViewTransition></main>
               <footer className="border-t border-line">
                 <div className={`mx-auto grid w-full gap-8 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:px-8`}>
                   <div>
@@ -55,15 +57,15 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </div>
                   <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.shop", s.lang)}</p>
-                    <a className="hover:text-muted" href="/search">{t("nav.allProducts", s.lang)}</a>
-                    <a className="hover:text-muted" href="/gifts">{t("browse.gift.title", s.lang)}</a>
-                    <a className="hover:text-muted" href="/wishlist">{t("nav.wishlist", s.lang)}</a>
-                    <a className="hover:text-muted" href="/orders">{t("nav.orders", s.lang)}</a>
-                    <a className="hover:text-muted" href="/account">{t("nav.account", s.lang)}</a>
+                    <Link prefetch={false} className="hover:text-muted" href="/search">{t("nav.allProducts", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-muted" href="/gifts">{t("browse.gift.title", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-muted" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-muted" href="/orders">{t("nav.orders", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-muted" href="/account">{t("nav.account", s.lang)}</Link>
                   </nav>
                   <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.resources", s.lang)}</p>
-                    <a className="hover:text-muted" href="/credits">{t("nav.photoCredits", s.lang)}</a>
+                    <Link prefetch={false} className="hover:text-muted" href="/credits">{t("nav.photoCredits", s.lang)}</Link>
                     <a className="hover:text-muted" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
                     {shop && <TourStartButton />}
                     {/* Space reserved: the link only appears once the browser offers installation, and must not shift the page. */}

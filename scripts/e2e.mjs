@@ -390,6 +390,8 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   const recentLinks = await recent.first().locator("a").evaluateAll((as) => as.map((a) => a.getAttribute("href")));
   ok("recently viewed: home lists the products just visited, newest first", recentLinks[0] === "/product/p_18" && recentLinks.includes("/product/p_09"), recentLinks.join(","));
   await bp.goto(A + "/product/p_18");
+  // The list renders on the client after hydration (it reads this browser's storage), so wait for it.
+  await bp.locator("section[aria-labelledby='recent-title'] a").first().waitFor({ timeout: 8000 }).catch(() => {});
   const recentOnPdp = await bp.locator("section[aria-labelledby='recent-title'] a").evaluateAll((as) => as.map((a) => a.getAttribute("href"))).catch(() => []);
   ok("recently viewed: product page excludes the current product", recentOnPdp.includes("/product/p_09") && !recentOnPdp.includes("/product/p_18"), recentOnPdp.join(","));
   await bc.close();
@@ -598,6 +600,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
 
   await gp2.goto(A + "/product/p_09");
   const rel = gp2.locator("section[aria-labelledby='related-title']");
+  await rel.locator("article").nth(3).waitFor({ timeout: 8000 }).catch(() => {});
   const relText = await rel.innerText().catch(() => "");
   ok("related: product page shows 'Goes well with' (pooja thali next to diyas)", /Goes well with/.test(relText) && /Brass Pooja Thali Set/.test(relText) && (await rel.locator("article").count()) === 4);
 
@@ -621,6 +624,46 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await sp3.waitForURL(/\/samples$/, { timeout: 10000 }).catch(() => {});
   ok("shop page: 'From Ghar Sajawat ✕' goes back to all ads", /\/samples$/.test(sp3.url()) && (await sp3.locator("[aria-roledescription=slide]").count()) > labels.length + 1);
   await sc3.close();
+}
+
+/* 6k. Keyboard focus in the cart drawer, page transitions */
+{
+  const kc2 = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: "reduce" });
+  await kc2.addInitScript(() => localStorage.setItem("bz_tour_done", "1"));
+  const kp2 = await kc2.newPage();
+  kp2.on("pageerror", (e) => errors.push("a11y pageerror: " + e.message));
+  await kp2.goto(A + "/product/p_09");
+  const addBtn = kp2.locator("#buy-box").getByRole("button", { name: "Add to cart" });
+  await addBtn.focus();
+  await kp2.keyboard.press("Enter");
+  const dlg = kp2.getByRole("dialog", { name: "Shopping cart" });
+  await dlg.waitFor({ timeout: 5000 }).catch(() => {});
+  await kp2.waitForTimeout(200);
+  const focusIn = await kp2.evaluate(() => !!document.activeElement?.closest("[role=dialog]"));
+  let stayed = true;
+  for (let i = 0; i < 12; i++) { await kp2.keyboard.press("Tab"); if (!(await kp2.evaluate(() => !!document.activeElement?.closest("[role=dialog]")))) stayed = false; }
+  ok("a11y: cart drawer takes focus and Tab stays inside it", focusIn && stayed, `in=${focusIn} stayed=${stayed}`);
+  await kp2.keyboard.press("Escape");
+  await kp2.waitForTimeout(200);
+  ok("a11y: Esc closes the cart and focus returns to Add to cart", !(await dlg.isVisible()) && (await kp2.evaluate(() => document.activeElement?.closest("#buy-box") !== null)));
+
+  await kc2.close();
+
+  // Page transitions must never block navigation: click through several pages quickly.
+  const vc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await vc.addInitScript(() => localStorage.setItem("bz_tour_done", "1"));
+  const vp = await vc.newPage();
+  vp.on("pageerror", (e) => errors.push("transition pageerror: " + e.message));
+  await vp.goto(A + "/");
+  await vp.getByRole("link", { name: "Gift finder" }).first().click();
+  await vp.waitForURL(/\/gifts$/, { timeout: 10000 }).catch(() => {});
+  await vp.getByRole("link", { name: /Wishlist/ }).last().click();
+  await vp.waitForURL(/\/wishlist$/, { timeout: 10000 }).catch(() => {});
+  await vp.getByRole("link", { name: "All products" }).first().click();
+  await vp.waitForURL(/\/search$/, { timeout: 10000 }).catch(() => {});
+  await vp.locator("main article").first().waitFor({ timeout: 8000 }).catch(() => {});
+  ok("transitions: quick client navigations still land on the right pages", /\/search$/.test(vp.url()) && (await vp.locator("main article").count()) > 0, vp.url().replace(A, ""));
+  await vc.close();
 }
 
 /* 6e. No raw translation keys on screen (English and Hindi) */

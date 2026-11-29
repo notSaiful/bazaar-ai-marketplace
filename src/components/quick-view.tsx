@@ -5,6 +5,7 @@ import { Eye, Loader2, Star, X } from "lucide-react";
 import { useLang, useT } from "./lang";
 import { AddToCart } from "./cart";
 import { CompareButton } from "./compare";
+import { useDialogFocus } from "./use-dialog-focus";
 import { ProductArt } from "./ui";
 
 interface Detail { title: string; title_hi?: string; price_display: string; stock: number; seller?: string; description: string; attributes: Record<string, string> }
@@ -21,16 +22,15 @@ export function QuickViewButton({ id, image, title, rating }: { id: string; imag
   const [d, setD] = useState<Detail | null>(null);
   const [err, setErr] = useState(false);
   const opener = useRef<HTMLButtonElement>(null);
-  const closeBtn = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialog); // focus in, Tab stays inside, focus back to the Quick view button on close
 
   useEffect(() => {
     if (!open) return;
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", k);
     document.body.style.overflow = "hidden";
-    closeBtn.current?.focus();
-    const back = opener.current;
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; back?.focus(); };
+    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
   }, [open]);
 
   async function show() {
@@ -60,7 +60,7 @@ export function QuickViewButton({ id, image, title, rating }: { id: string; imag
       {open && (
         <div className="fixed inset-0 z-[70] grid place-items-center p-4" role="dialog" aria-modal="true" aria-labelledby={`qv-${id}`}>
           <button type="button" tabIndex={-1} aria-label={t("action.close")} className="fade-in absolute inset-0 bg-black/45" onClick={() => setOpen(false)} />
-          <div className="pop relative grid max-h-[90dvh] w-full max-w-3xl overflow-auto rounded-2xl border border-line bg-bg shadow-2xl md:grid-cols-2">
+          <div ref={dialog} className="pop relative grid max-h-[90dvh] w-full max-w-3xl overflow-auto rounded-2xl border border-line bg-bg shadow-2xl md:grid-cols-2">
             <div className="bg-surface2"><ProductArt src={image} alt={name} sizes="(min-width: 768px) 384px, 100vw" /></div>
             <div className="flex flex-col gap-4 p-6">
               <div className="flex items-start justify-between gap-3">
@@ -69,7 +69,7 @@ export function QuickViewButton({ id, image, title, rating }: { id: string; imag
                   <h2 id={`qv-${id}`} className="text-xl font-semibold tracking-tight">{name}</h2>
                   <p className="mt-1 flex items-center gap-1 text-sm text-muted"><Star className="size-3.5 fill-fg text-fg" aria-hidden /> {rating.toFixed(1)}</p>
                 </div>
-                <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label={t("action.close")} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-fg"><X className="size-5" /></button>
+                <button data-autofocus type="button" onClick={() => setOpen(false)} aria-label={t("action.close")} className="grid size-9 shrink-0 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-fg"><X className="size-5" /></button>
               </div>
               {err ? (
                 <p role="alert" className="text-sm text-bad">{t("browse.quick.error")}</p>

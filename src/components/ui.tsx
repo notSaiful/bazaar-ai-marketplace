@@ -63,7 +63,7 @@ export function EmptyState({ emoji = "🧺", title, hint, action }: { emoji?: st
   return (
     <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center">
       <div className="text-5xl" aria-hidden>{emoji}</div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+      <h2 className="text-lg font-semibold">{title}</h2>
       {hint && <p className="max-w-sm text-sm text-muted">{hint}</p>}
       {action}
     </div>
