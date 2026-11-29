@@ -16,6 +16,17 @@ Server-side price/stock/refund authority; signed webhook verification; prompt-in
 - Side effect: API clients must list columns explicitly (`select *` on those three tables is denied to anon/authenticated).
 - Also fixed (migration 0008): `refund_order` could never succeed for its only permitted callers (server roles) because it required an admin JWT claim.
 
+## Fixed 2026-11-29: payment path
+Each item is replayed as an attack in `scripts/evals.ts` (group `payment-security`) and must be rejected without changing order state:
+- Forged webhook signed with the public demo secret when real keys are configured (the secret had a public fallback).
+- Free "payment" through the mock gateway once real keys exist (the mock gateway is now disabled then).
+- Replay of a valid checkout signature from a cheap order against a different, expensive group (the Razorpay order id must now match the group).
+- Signed webhook with a wrong amount, a missing amount (with real keys) or a different gateway order id.
+Remaining demo-mode caveat: with no Razorpay keys the mock gateway is intentionally open (it is a demo); never deploy real products in that mode.
+
+## AI spending control
+Paid AI never runs by default. It needs `AI_PAID_ENABLED=1`, an API key, `AI_DAILY_BUDGET_USD > 0` and `AI_PRICE_IN_PER_MTOK`/`AI_PRICE_OUT_PER_MTOK`; blocked attempts make no network request; a per-minute rate limit applies to every provider; transport errors are never retried. Covered by 22 evals.
+
 ## Open risks
 1. **Auth is a demo role cookie** (`DEMO_MODE`). Set `DEMO_MODE=off` and wire Supabase Auth before any real use.
 2. ~~Buyer can see other sellers' commission/payout~~ fixed, see above.
