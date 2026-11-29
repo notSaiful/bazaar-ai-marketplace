@@ -1,0 +1,33 @@
+import { NextResponse, type NextRequest } from "next/server";
+import { authMode } from "@/lib/auth/config";
+import { updateSession } from "@/lib/supabase/proxy";
+
+/**
+ * Request gate. Demo mode: untouched. Real mode: refresh the session, require sign-in for private areas, and fence off the parts of the
+ * application that still run on the in-memory demo store, so a real account can never be shown (or write) demo data as if it were real.
+ * Unconfigured production: every privileged area is denied.
+ */
+const PRIVATE = /^\/(seller|admin|account)(\/|$)/;
+const MEMORY_PAGES = /^\/(seller\/(products|orders|earnings|ads|onboarding)|admin(?!\/shops)|checkout|pay|orders|cart|compare|wishlist)(\/|$)/;
+const MEMORY_API = /^\/api\/(checkout|payments|claim|webhooks|mcp|cart|assistant|copilot|listing|role|reset)(\/|$)/;
+
+export async function proxy(req: NextRequest) {
+  const mode = authMode();
+  if (mode === "demo") return NextResponse.next();
+  const path = req.nextUrl.pathname;
+  const rewrite = (to: string) => NextResponse.rewrite(new URL(to, req.url));
+  if (mode === "unconfigured") {
+    if (PRIVATE.test(path) || /^\/api\/(checkout|payments|claim|role)/.test(path)) return path.startsWith("/api/") ? NextResponse.json({ error: "Authentication is not configured" }, { status: 503 }) : rewrite("/auth-not-configured");
+    return NextResponse.next();
+  }
+  const { response, claims } = await updateSession(req);
+  const signIn = () => { const u = new URL("/login", req.url); u.searchParams.set("next", path + req.nextUrl.search); return NextResponse.redirect(u); };
+  if (PRIVATE.test(path) && !claims) return signIn();
+  if (path === "/seller") return rewrite("/seller/hub");
+  if (path === "/admin") return rewrite("/admin/shops");
+  if (MEMORY_API.test(path)) return NextResponse.json({ error: "This feature is being moved to the database and is disabled for real accounts for now" }, { status: 503 });
+  if (MEMORY_PAGES.test(path)) return rewrite("/migrating");
+  return response;
+}
+
+export const config = { matcher: ["/((?!_next/static|_next/image|favicon.ico|icon.svg|apple-icon.png|opengraph-image.png|robots.txt|sitemap.xml|.*\\.(?:svg|png|jpg|jpeg|gif|webp|mp4)$).*)"] };

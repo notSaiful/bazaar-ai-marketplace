@@ -10,6 +10,7 @@ import { existsSync, mkdirSync, openSync } from "node:fs";
 import { join } from "node:path";
 import { applyMigrations, startLocalPostgres, type LocalPg } from "./localpg";
 import { startMailSink, type MailSink } from "./mailsink";
+import { startGateway } from "./gateway";
 
 const root = new URL("../../", import.meta.url).pathname;
 const GOTRUE = join(root, ".local/bin/gotrue");
@@ -23,18 +24,21 @@ const freePort = () => new Promise<number>((res, rej) => { const s = createServe
 
 export interface AuthStack {
   pg: LocalPg; mail: MailSink; authUrl: string; jwtSecret: string;
+  /** What the app uses as NEXT_PUBLIC_SUPABASE_URL: a gateway that serves the auth server under /auth/v1, like a real Supabase project. */
+  supabaseUrl: string;
   /** Supabase-style keys. The local server does not validate the anon key; the service token is a real admin JWT. */
   anonKey: string; serviceKey: string;
   admin: (path: string, init?: RequestInit) => Promise<Response>;
   stop(): Promise<void>;
 }
 
-export async function startAuthStack(opts: { jwtExpSeconds?: number; siteUrl?: string; dir?: string; persistent?: boolean; pgPort?: number; authPort?: number; mailPort?: number; logFile?: string } = {}): Promise<AuthStack> {
+export async function startAuthStack(opts: { jwtExpSeconds?: number; siteUrl?: string; dir?: string; persistent?: boolean; pgPort?: number; authPort?: number; mailPort?: number; gatewayPort?: number; jwtSecret?: string; logFile?: string } = {}): Promise<AuthStack> {
   if (!existsSync(GOTRUE)) throw new Error("The auth server binary is missing. Run: npm run auth:build");
   const siteUrl = opts.siteUrl ?? "http://localhost:3000";
-  const jwtSecret = randomBytes(32).toString("hex");
+  const jwtSecret = opts.jwtSecret ?? randomBytes(32).toString("hex");
   const authPort = opts.authPort ?? (await freePort());
   const mail = await startMailSink(opts.mailPort ?? 0);
+  const gateway = await startGateway(authPort, opts.gatewayPort ?? 0);
   const pg = await startLocalPostgres({ dir: opts.dir, port: opts.pgPort, persistent: opts.persistent, maxConnections: 40, skipMigrations: true });
   const fresh = !(await pg.pool.query("select 1 from pg_roles where rolname = 'supabase_auth_admin'")).rowCount;
   const dbUrl = new URL(pg.url);
@@ -45,7 +49,7 @@ export async function startAuthStack(opts: { jwtExpSeconds?: number; siteUrl?: s
     GOTRUE_DB_DRIVER: "postgres", DATABASE_URL: authDbUrl, DB_NAMESPACE: "auth",
     GOTRUE_JWT_SECRET: jwtSecret, GOTRUE_JWT_EXP: String(opts.jwtExpSeconds ?? 3600), GOTRUE_JWT_AUD: "authenticated",
     GOTRUE_JWT_DEFAULT_GROUP_NAME: "authenticated", GOTRUE_JWT_ADMIN_ROLES: "service_role",
-    API_EXTERNAL_URL: `http://127.0.0.1:${authPort}`, GOTRUE_SITE_URL: siteUrl, GOTRUE_URI_ALLOW_LIST: "http://localhost:*/**,http://127.0.0.1:*/**",
+    API_EXTERNAL_URL: `${gateway.url}/auth/v1`, GOTRUE_MAILER_URLPATHS_INVITE: "/auth/v1/verify", GOTRUE_MAILER_URLPATHS_CONFIRMATION: "/auth/v1/verify", GOTRUE_MAILER_URLPATHS_RECOVERY: "/auth/v1/verify", GOTRUE_MAILER_URLPATHS_EMAIL_CHANGE: "/auth/v1/verify", GOTRUE_SITE_URL: siteUrl, GOTRUE_URI_ALLOW_LIST: "http://localhost:*/**,http://127.0.0.1:*/**",
     GOTRUE_API_HOST: "127.0.0.1", PORT: String(authPort),
     GOTRUE_DISABLE_SIGNUP: "false", GOTRUE_EXTERNAL_EMAIL_ENABLED: "true", GOTRUE_MAILER_AUTOCONFIRM: "false",
     GOTRUE_SMTP_HOST: "127.0.0.1", GOTRUE_SMTP_PORT: String(mail.port), GOTRUE_SMTP_ADMIN_EMAIL: "no-reply@bazaar.local", GOTRUE_SMTP_SENDER_NAME: "Bazaar",
@@ -94,8 +98,8 @@ export async function startAuthStack(opts: { jwtExpSeconds?: number; siteUrl?: s
   const anonKey = signJwt({ role: "anon", iss: "bazaar-local", iat: now, exp: far }, jwtSecret);
   const serviceKey = signJwt({ role: "service_role", iss: "bazaar-local", iat: now, exp: far }, jwtSecret);
   return {
-    pg, mail, authUrl, jwtSecret, anonKey, serviceKey,
+    pg, mail, authUrl, supabaseUrl: gateway.url, jwtSecret, anonKey, serviceKey,
     admin: (path, init = {}) => fetch(`${authUrl}${path}`, { ...init, headers: { "content-type": "application/json", authorization: `Bearer ${serviceKey}`, apikey: serviceKey, ...(init.headers ?? {}) } }),
-    async stop() { server.kill("SIGTERM"); await new Promise((r) => setTimeout(r, 300)); await mail.stop(); await pg.stop(); },
+    async stop() { server.kill("SIGTERM"); await new Promise((r) => setTimeout(r, 300)); await gateway.stop(); await mail.stop(); await pg.stop(); },
   };
 }

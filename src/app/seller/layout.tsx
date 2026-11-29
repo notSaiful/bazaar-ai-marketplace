@@ -5,6 +5,9 @@ import { PortalNav } from "@/components/portal-nav";
 import { SwitchRole } from "@/components/gate";
 import { EmptyState } from "@/components/ui";
 import { SellerNotifier } from "@/components/seller-notifier";
+import { authMode } from "@/lib/auth/config";
+import { getAuth } from "@/lib/auth/session";
+import { redirect } from "next/navigation";
 
 const NAV = [
   { href: "/seller", key: "nav.home" },
@@ -16,6 +19,17 @@ const NAV = [
 ];
 
 export default async function SellerLayout({ children }: { children: React.ReactNode }) {
+  if (authMode() === "supabase") {
+    // Real accounts: the shell comes from the verified identity and the database, never from demo data.
+    const a = await getAuth();
+    if (!a.user) redirect("/login?next=/seller/hub");
+    return (
+      <div className="space-y-8">
+        <PortalNav items={[{ href: "/seller/hub", label: "Shop" }, { href: "/seller/growth", label: "Growth" }]} />
+        {children}
+      </div>
+    );
+  }
   const s = await getSession();
   const L = s.lang;
   if (s.role !== "seller") return <EmptyState emoji="🏪" title={t("seller.gate.title", L)} hint={t("seller.gate.hint", L)} action={<SwitchRole role="seller" label={t("seller.gate.switch", L)} />} />;

@@ -3,6 +3,9 @@
 ## Current
 Vercel project `vendora-marketplace` (team notsaifuls-projects), live URL https://vendora-marketplace-eight.vercel.app. Git remote: `notSaiful/bazaar-ai-marketplace` on GitHub. Not redeployed today; the deployed build may differ from `feat/supabase-shared-state`.
 
+## Authentication modes (production builds)
+`AUTH_MODE=supabase` (real accounts: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL`, optional `SITE_URL`), or `AUTH_MODE=demo` (explicit demo, never for real shoppers). With neither, privileged areas are denied. Hosted-only auth settings to configure and verify before real use: redirect allow-list for `/auth/callback`, SMTP, email templates, JWT expiry, refresh-token reuse, rate limits.
+
 ## Environment variables (names from `.env.example`; set values in Vercel, never in git)
 | Variable | Needed for |
 |---|---|

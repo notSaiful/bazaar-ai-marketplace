@@ -7,6 +7,8 @@ import { t } from "@/lib/i18n";
 import { sideNavData } from "@/lib/nav";
 import { CartButton } from "./cart";
 import { RoleSwitcher } from "./role-switcher";
+import { AuthStatus } from "./auth-status";
+import { authMode } from "@/lib/auth/config";
 import { HeaderSearch } from "./header-search";
 import { ThemeToggle } from "./theme-toggle";
 import { AccountMenu } from "./account-menu";
@@ -32,7 +34,7 @@ export async function Header() {
           <p className="hidden text-sm text-muted sm:block">{t(s.role === "seller" ? "role.sellerWorkspace" : "role.marketplaceAdmin", s.lang)}</p>
         )}
         <div className="ml-auto flex items-center gap-2">
-          <RoleSwitcher role={s.role} sellerId={s.sellerId} sellers={sellers} lang={s.lang} />
+          {authMode() === "demo" ? <RoleSwitcher role={s.role} sellerId={s.sellerId} sellers={sellers} lang={s.lang} /> : <AuthStatus />}
           <LangToggle lang={s.lang} compact />
           <ThemeToggle />
           <div className={shop ? "hidden md:block" : undefined}>

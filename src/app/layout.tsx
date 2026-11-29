@@ -10,6 +10,7 @@ import { AssistantBoundary } from "@/components/assistant-boundary";
 import { getSession } from "@/lib/session";
 import { LangToggle } from "@/components/lang-toggle";
 import { RevealObserver } from "@/components/reveal";
+import { authMode } from "@/lib/auth/config";
 import { LiveClock } from "@/components/live-clock";
 import { SideNav } from "@/components/side-nav";
 import { sideNavData } from "@/lib/nav";
@@ -52,7 +53,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                 <div className={`mx-auto grid w-full gap-8 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:px-8`}>
                   <div>
                     <div className="flex items-center gap-2 text-sm font-semibold tracking-tight"><LogoMark className="size-6" />Bazaar</div>
-                    <p className="mt-1 max-w-xs text-sm text-muted">{t("brand.tagline", s.lang)}</p>
+                    <p className="mt-1 max-w-xs text-sm text-muted">{authMode() === "demo" ? t("brand.tagline", s.lang) : "One cart, many makers. Test mode: payments are simulated."}</p>
                   </div>
                   <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.shop", s.lang)}</p>
@@ -73,7 +74,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
               </footer>
             </div>
           </div>
-          {shop && <AssistantBoundary><AssistantLazy aiLive={aiEnabled()} /></AssistantBoundary>}
+          {/* The assistant answers from the demo catalogue, so it is only offered in demo mode */}
+          {shop && authMode() === "demo" && <AssistantBoundary><AssistantLazy aiLive={aiEnabled()} /></AssistantBoundary>}
           {shop && <BottomNav />}
           {shop && <CompareTray />}
           {shop && <GuidedTour />}

@@ -46,3 +46,9 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 **D-18 Marketing numbers are never invented.** Each report separates measured (first-party events and paid orders created through the page), seller-reported (ad spend, entered by the seller) and unavailable (impressions, reach, platform clicks). Purchases are recorded by a database trigger, social posts can never be 'published' (only 'published_manually' by the seller's attestation), and AI output is stored as hypotheses with provider/model/prompt version and a mocked flag.
 
 **D-19 Local AI is slow, so generation is a background job.** The local model produces ~9 tokens/s; a full strategy takes minutes. The request returns at once, the page shows a status banner and refreshes itself. Requires a long-lived server process; a queue is needed on serverless hosts.
+
+**D-20 Supabase Auth is exercised locally with the official server.** No Docker or Supabase CLI was available, so the official open-source auth server (GoTrue v2.199.0) is built from source with a project-local, checksum-verified Go toolchain (`npm run auth:build`) and run against embedded PostgreSQL with a local SMTP sink and a prefix gateway. The hosted project is not used for auth testing.
+
+**D-21 Real accounts only see what is really stored in PostgreSQL.** Until a page is migrated it is fenced in `src/proxy.ts` (`MEMORY_PAGES`, `MEMORY_API`) with a "being moved to the database" notice or 503, instead of showing demo data to a real account. Removing an entry from that list is the act of declaring a page migrated.
+
+**D-22 A seller is a membership, not a role claim.** `shop_members` feeds `my_vendor_ids()`, so RLS policies, team features and tenant isolation use one mechanism; the only JWT role is `admin`, set by the server.

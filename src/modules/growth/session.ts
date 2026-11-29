@@ -5,6 +5,8 @@
 import { getSession } from "@/lib/session";
 import { getSeller } from "@/lib/store";
 import { getSql } from "@/lib/pg";
+import { authMode } from "@/lib/auth/config";
+import { getAuth } from "@/lib/auth/session";
 import type { Sql } from "@/lib/commerce/postgres";
 
 export type GrowthContext =
@@ -14,6 +16,13 @@ export type GrowthContext =
 export async function growthContext(): Promise<GrowthContext> {
   const sql = getSql();
   if (!sql) return { status: "no_db" };
+  if (authMode() === "supabase") {
+    // Real identity: the shop comes from the signed-in user's membership; nothing is taken from a cookie.
+    const a = await getAuth();
+    if (!a.user || !a.user.vendorIds.length) return { status: "not_seller" };
+    const v = (await sql.query<{ id: string; name: string }>("select id, name from vendors where id = any($1::uuid[]) and status = 'active' order by created_at limit 1", [a.user.vendorIds]))[0];
+    return v ? { status: "ok", sql, vendorId: v.id, shopName: v.name } : { status: "no_vendor" };
+  }
   const s = await getSession();
   if (s.role !== "seller") return { status: "not_seller" };
   const seller = getSeller(s.sellerId);

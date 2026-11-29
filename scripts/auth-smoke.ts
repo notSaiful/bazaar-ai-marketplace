@@ -12,7 +12,7 @@ async function main() {
   const mail = await s.mail.waitFor((m) => m.to.includes("asha@example.com"));
   console.log("email subject:", mail.subject);
   const link = /https?:\/\/[^\s"'<>]+verify[^\s"'<>]+/.exec(mail.body)?.[0]?.replace(/&amp;/g, "&");
-  console.log("verification link found:", !!link);
+  console.log("verification link:", link?.replace(/token=[^&]+/, "token=…"));
   const early = await fetch(`${s.authUrl}/token?grant_type=password`, { method: "POST", headers: { "content-type": "application/json", apikey: s.anonKey }, body: JSON.stringify({ email: "asha@example.com", password: "correct-horse-1" }) });
   console.log("login before verifying:", early.status, "(expected 400)");
   const v = await fetch(link!, { redirect: "manual" });

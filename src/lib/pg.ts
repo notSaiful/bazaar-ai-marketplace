@@ -5,9 +5,14 @@ import type { Sql } from "./commerce/postgres";
 const G = globalThis as unknown as { __bzPool?: pg.Pool };
 export const databaseConfigured = () => !!process.env.DATABASE_URL;
 
-export function getSql(): Sql | null {
+export function getPool(): pg.Pool | null {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
-  const pool = (G.__bzPool ??= new pg.Pool({ connectionString: url, max: 10 }));
+  return (G.__bzPool ??= new pg.Pool({ connectionString: url, max: 10 }));
+}
+
+export function getSql(): Sql | null {
+  const pool = getPool();
+  if (!pool) return null;
   return { query: async <T,>(text: string, params?: unknown[]) => (await pool.query(text, params as unknown[])).rows as T[] };
 }

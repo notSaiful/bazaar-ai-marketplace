@@ -3,6 +3,7 @@ import { getSql } from "@/lib/pg";
 import { checkPincode } from "@/lib/store";
 import { funnelCheckout, getPublishedFunnel, recordEvent } from "@/modules/growth/repo";
 import { redirectTo, visitorFrom, withVisitor } from "@/modules/growth/visitor";
+import { getAuth } from "@/lib/auth/session";
 
 export const dynamic = "force-dynamic";
 const field = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
@@ -18,7 +19,8 @@ export async function POST(req: Request) {
   if (!funnel) return NextResponse.json({ error: "page not found" }, { status: 404 });
   const productId = field(f, "product");
   const qty = Math.min(10, Math.max(1, Math.floor(Number(field(f, "qty") || 1)) || 1));
-  const buyer = { name: field(f, "name"), phone: field(f, "phone"), address: field(f, "address"), city: field(f, "city"), pincode: field(f, "pincode"), source: "web" };
+  const signedIn = (await getAuth()).user; // a signed-in buyer's order is linked to their account (so it shows under My orders)
+  const buyer = { buyer_id: signedIn?.id ?? "", name: field(f, "name"), phone: field(f, "phone"), address: field(f, "address"), city: field(f, "city"), pincode: field(f, "pincode"), source: "web" };
   if (!productId) return fail("Choose a product");
   if (!buyer.name || !buyer.address || !/^\d{10}$/.test(buyer.phone)) return fail("Please fill in your name, a 10-digit phone number and your address");
   const pc = checkPincode(buyer.pincode);

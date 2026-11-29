@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 import { getSeller } from "@/lib/store";
+import { authMode } from "@/lib/auth/config";
 
 /**
  * Demo role switcher. Cookies are HttpOnly. Set DEMO_MODE=off to disable switching to seller/admin
@@ -13,7 +14,7 @@ export async function POST(req: Request) {
   const role = u.searchParams.get("role");
   const sid = u.searchParams.get("sid");
   const lang = u.searchParams.get("lang");
-  const demoOff = process.env.DEMO_MODE === "off";
+  const demoOff = process.env.DEMO_MODE === "off" || authMode() !== "demo";
   if (role && ["customer", "seller", "admin"].includes(role)) {
     if (demoOff && role !== "customer") return NextResponse.json({ error: "Demo role switching is disabled" }, { status: 403 });
     c.set("role", role, opts);

@@ -27,6 +27,14 @@ Remaining demo-mode caveat: with no Razorpay keys the mock gateway is intentiona
 ## AI spending control
 Paid AI never runs by default. It needs `AI_PAID_ENABLED=1`, an API key, `AI_DAILY_BUDGET_USD > 0` and `AI_PRICE_IN_PER_MTOK`/`AI_PRICE_OUT_PER_MTOK`; blocked attempts make no network request; a per-minute rate limit applies to every provider; transport errors are never retried. Covered by 22 evals.
 
+## Real authentication (2026-11-29, verified against the real Supabase Auth server locally)
+- Roles only from `app_metadata`; a user can write `user_metadata` but it is ignored (mutation-tested); signup and `PUT /user` cannot set `app_metadata`; seller approval, shop suspension and team changes are admin/owner-only functions that write the audit log with the caller's identity.
+- Sessions: HttpOnly cookies, `getClaims()` verification, refresh rotation (replaying a token two rotations old fails; one-step replay is tolerated by design for failed saves), expired tokens rejected, password reset ends all sessions, suspended accounts cannot sign in or refresh (auth-server ban plus profile status).
+- Enumeration: sign-up and reset give the same answer whether or not an address exists; login errors are neutral.
+- Demo authentication cannot operate silently in production: `AUTH_MODE` unset means unconfigured (private areas denied). Forged demo cookies are ignored in real and unconfigured modes.
+- Open redirects blocked (`safeNext`). Service key is never read by the app; only the publishable key is used.
+- Not covered yet: rate limiting of login (rely on the auth server's limits, configure on hosted), MFA, CAPTCHA, email-link scanners consuming one-time codes.
+
 ## Open risks
 1. **Auth is a demo role cookie** (`DEMO_MODE`). Set `DEMO_MODE=off` and wire Supabase Auth before any real use.
 2. ~~Buyer can see other sellers' commission/payout~~ fixed, see above.

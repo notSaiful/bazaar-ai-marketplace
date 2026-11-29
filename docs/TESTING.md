@@ -13,6 +13,8 @@
 | `npm run concurrency` | genuine races on real PostgreSQL 17.12 (embedded-postgres): last unit, oversubscription, idempotency, duplicate webhook/refund/accept, payment-vs-cancel | 16/16 |
 | `npm run growth:test` | Growth Studio on real Postgres: grounding, funnel, attribution vs real orders, RLS isolation, consent, copilot | 66/66 |
 | `npm run e2e:growth` | browser journey seller -> buyer -> attributed result (needs `npm run dev:db`, app started with DATABASE_URL and AI_PROVIDER=mock) | 20/20 |
+| `npm run auth:test` | real Supabase Auth server + RLS: verification, escalation attempts, isolation, team, refresh, suspension, reset, switching, expiry | 43/43 |
+| `npm run e2e:auth` | browser journeys with real accounts incl. unconfigured-production denial (`npm run build` first) | 42/42 |
 | Same SQL tests on hosted `bazaar-ai` (rolled back) | 43 + 35 | pass |
 
 Parity harness quality: it was mutation-tested. Removing the SQL stock clamp produced 4 failures. Changing commission rounding to `+ 4999` was first NOT detected (the scenarios never hit a half-paise boundary); boundary scenarios were added and the mutation is now caught.

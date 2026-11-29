@@ -2,6 +2,7 @@ import { cookies } from "next/headers";
 import type { Role } from "./types";
 import { getSeller } from "./store";
 import { syncShared } from "./shared";
+import { authMode } from "./auth/config";
 
 export interface Session {
   role: Role;
@@ -13,7 +14,8 @@ export interface Session {
 export async function getSession(): Promise<Session> {
   await syncShared(); // shared mode: read the latest marketplace (no-op without Supabase)
   const c = await cookies();
-  const role = (c.get("role")?.value as Role) || "customer";
+  // The demo role cookie only counts in demo mode. In real or unconfigured mode nobody gets seller/admin from a cookie.
+  const role = authMode() === "demo" ? ((c.get("role")?.value as Role) || "customer") : "customer";
   const sid = c.get("sid")?.value || "s_rangrez";
   return {
     role: ["customer", "seller", "admin"].includes(role) ? role : "customer",

@@ -22,6 +22,7 @@ import * as S from "../src/lib/store";
 import { handleRazorpayWebhook, emitMockEvent, confirmCheckoutPayment } from "../src/lib/webhook";
 import { buyerGroupView } from "../src/lib/buyer-views";
 import { z } from "zod";
+import { authMode, safeNext } from "../src/lib/auth/config";
 import { generateStructured, registerPrompt, resetOllamaCache, type Env as AiEnv } from "../src/lib/ai/structured";
 import { limitsFromEnv, guard as aiGuard, recordUsage as aiRecord, resetUsage, spentToday, usageLog, estimateCostUsd, type AiLimits } from "../src/lib/ai/budget";
 
@@ -731,6 +732,20 @@ pending.push((async () => {
   const demo = mkGroup("s_rangrez", 1, "order_x");
   S.db().groups.find((x) => x.id === demo.id)!.razorpayOrderId = undefined; // keyless checkout never creates a gateway order
   check(g, "without real keys the demo gateway still captures (demo behaviour preserved)", emitMockEvent("payment.captured", demo.id, "pay_mock_demo").status === 200 && status(demo.id) === "paid");
+}
+
+/* ---- authentication mode: demo can never run silently in production; redirects stay on this site ---- */
+{
+  const g = "auth-mode";
+  const k = { SUPABASE_URL: "http://x", SUPABASE_PUBLISHABLE_KEY: "k" };
+  check(g, "development with nothing configured uses the demo", authMode({ NODE_ENV: "development" }) === "demo");
+  check(g, "PRODUCTION with nothing configured is 'unconfigured', never demo", authMode({ NODE_ENV: "production" }) === "unconfigured");
+  check(g, "production runs demo only when AUTH_MODE=demo is set on purpose", authMode({ NODE_ENV: "production", AUTH_MODE: "demo" }) === "demo");
+  check(g, "AUTH_MODE=supabase with keys is real authentication", authMode({ NODE_ENV: "production", AUTH_MODE: "supabase", ...k }) === "supabase");
+  check(g, "AUTH_MODE=supabase WITHOUT keys fails closed instead of falling back to demo", authMode({ NODE_ENV: "development", AUTH_MODE: "supabase" }) === "unconfigured" && authMode({ NODE_ENV: "production", AUTH_MODE: "supabase" }) === "unconfigured");
+  check(g, "a typo in AUTH_MODE does not enable demo in production", authMode({ NODE_ENV: "production", AUTH_MODE: "Demo " }) === "unconfigured");
+  check(g, "safeNext keeps same-site paths", safeNext("/seller/hub?x=1") === "/seller/hub?x=1" && safeNext("/") === "/");
+  check(g, "safeNext blocks open redirects (absolute, protocol-relative, backslash, javascript:)", ["https://evil.com", "//evil.com", "/\\evil.com", "javascript:alert(1)", "http://evil.com/x", "evil.com", ""].every((x) => safeNext(x) === "/"));
 }
 
 /* ---- final reconciliation after everything above ---- */

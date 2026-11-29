@@ -23,10 +23,12 @@
     "growth:live": "tsx scripts/growth-live.ts",
     "auth:smoke": "tsx scripts/auth-smoke.ts",
     "auth:build": "bash scripts/build-auth.sh",
-    "auth:test": "tsx scripts/auth-test.ts"
+    "auth:test": "tsx scripts/auth-test.ts",
+    "e2e:auth": "tsx scripts/e2e-auth.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
+    "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.119.2",
     "clsx": "^2.1.1",
     "lucide-react": "^1.77.0",
