@@ -57,16 +57,16 @@ ok("order list shows the new order", (await page.locator("a[href^='/orders/grp_'
 /* 2. seller accept / pack / ship across instances */
 await role("seller", "s_ghar");
 await page.goto(B + "/seller/orders");
-const card = page.locator("li", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Accept" }) }).first();
+const card = page.locator("tr", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Accept" }) }).first();
 await card.getByRole("button", { name: "Accept" }).click();
 await page.waitForURL(/msg=/);
 ok("seller Accept succeeds (no 'Order not found')", !(await text()).includes("Order not found") && /Order marked accepted/.test(await text()));
 ok("the seller still sees the fee split on their own orders", /platform fee/i.test(await text()));
 await page.goto(A + "/seller/orders");
-await page.locator("li", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Mark packed" }) }).first().getByRole("button", { name: "Mark packed" }).click();
+await page.locator("tr", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Mark packed" }) }).first().getByRole("button", { name: "Mark packed" }).click();
 await page.waitForURL(/msg=/);
 await page.goto(B + "/seller/orders");
-await page.locator("li", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Mark shipped" }) }).first().getByRole("button", { name: "Mark shipped" }).click();
+await page.locator("tr", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Mark shipped" }) }).first().getByRole("button", { name: "Mark shipped" }).click();
 await page.waitForURL(/msg=/);
 await page.goto(A + "/seller/orders?tab=shipped");
 ok("accept → packed → shipped persisted across instances", (await text()).includes("Brass Diya Set of 6") && (await text()).includes("Mark delivered"));
@@ -163,7 +163,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await lp.getByRole("button", { name: "Switch to Hindi" }).click();
   await lp.waitForFunction(() => document.documentElement.lang === "hi", null, { timeout: 15000 });
   const hiBody = await lp.locator("body").innerText();
-  ok("hindi: header toggle switches the page to Hindi", /हाथ से बना सामान/.test(hiBody) && /लोकप्रिय/.test(hiBody), (await lp.locator("h1").first().innerText()).slice(0, 40));
+  ok("hindi: header toggle switches the page to Hindi", /हाथ से बना सामान/.test(hiBody) && /सबसे पसंदीदा/.test(hiBody), (await lp.locator("h1").first().innerText()).slice(0, 40));
   await lp.goto(B + "/search?category=jewellery");
   const hiSearch = await lp.locator("body").innerText();
   ok("hindi: language persists on another instance (search page, filters button)", (await lp.evaluate(() => document.documentElement.lang)) === "hi" && /फ़िल्टर|फिल्टर/.test(hiSearch));

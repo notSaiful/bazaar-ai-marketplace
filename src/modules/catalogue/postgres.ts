@@ -23,7 +23,7 @@ const toProduct = (r: PRow, reviews: Review[] = []): Product => ({
   category: r.category as string, tags: (r.tags as string[]) ?? [], attributes: (r.attributes as Record<string, string>) ?? {},
   price: Number(r.price), mrp: Number(r.mrp), stock: Number(r.stock), lowStockThreshold: Number(r.low_stock_threshold),
   status: r.status as Product["status"], hue: Number(r.art_hue), emoji: r.art_emoji as string,
-  image: ((r.images as string[]) ?? [])[0], rating: Number(r.rating), ratingCount: Number(r.rating_count), reviews,
+  image: ((r.images as string[]) ?? [])[0], images: (r.images as string[]) ?? [], rating: Number(r.rating), ratingCount: Number(r.rating_count), reviews,
   createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), aiGenerated: !!r.ai_generated, hasVariants: !!r.has_variants,
 });
 /** Public fields only. Commission, bank and tax details are never loaded here, so they are fixed placeholders that no page can show. */

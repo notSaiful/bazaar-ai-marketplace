@@ -80,7 +80,7 @@ async function main() {
     /* ---- seller 1 (Maya): sees the order, is alerted, accepts, packs, ships ---- */
     const sm = await open(); await signIn(sm.page, "maya@example.com");
     await sm.page.goto(BASE + "/seller/orders"); t = await text(sm.page);
-    ok("the seller lands on the New tab with the order, the customer's first name and city, and no street address or phone", t.includes(diya.title) && /Asha, Pune/.test(t) && !/Baner Road|9876543210/.test(t) && !t.includes(other.title));
+    ok("the seller lands on the New tab with the order, the customer's first name and city, and no street address or phone", t.includes(diya.title) && /Asha(,)?\s+Pune/.test(t) && !/Baner Road|9876543210/.test(t) && !t.includes(other.title));
     ok("the seller is alerted in the header and the New tab shows the count", (await sm.page.getByRole("link", { name: /Notifications, 1 unread/ }).count()) === 1 && /New\s*1/.test(t));
     await sm.page.screenshot({ path: `${SHOTS}/1-seller-orders-desktop.png` });
     t = await acted(sm.page, () => sm.page.getByRole("button", { name: "Accept order" }).first().click());

@@ -45,7 +45,7 @@ export default async function SellerLayout({ children }: { children: React.React
   return (
     <div className="space-y-8">
       <div className="flex items-end justify-between gap-4"><div><div className="text-sm text-muted">{seller.city}</div><h1 className="text-xl font-semibold">{seller.name}</h1></div><a href="/seller/onboarding" className="text-sm text-muted hover:text-fg">{t("seller.registerNewShop", L)}</a></div>
-      <PortalNav items={NAV.map((n) => ({ href: n.href, label: t(n.key, L) }))} />
+      <div className="lg:hidden"><PortalNav items={NAV.map((n) => ({ href: n.href, label: t(n.key, L) }))} /></div>
       {seller.status === "pending" && <p className="rounded-xl bg-warn/10 px-4 py-3 text-sm text-warn">{t("seller.banner.pending", L)}</p>}
       {seller.status === "suspended" && <p className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{t("seller.banner.suspended", L)}</p>}
       {children}

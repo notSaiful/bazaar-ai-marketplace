@@ -1,6 +1,6 @@
 # Eval & invariant report
 
-Generated 2026-11-29T14:29:05.883Z · 208 checks · **208 passed, 0 failed**
+Generated 2026-11-29T15:07:08.934Z · 208 checks · **208 passed, 0 failed**
 
 | Group | Passed | Total |
 |---|---|---|
@@ -88,7 +88,7 @@ All checks passed.
 - ✅ [search] golden: “achaar”
 - ✅ [search] golden: “kurtaa”
 - ✅ [search] golden hit-rate ≥ 90% (18/18)
-- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=1.01ms)
+- ✅ [search] p95 latency < 150 ms (NFR-03) (p95=2.17ms)
 - ✅ [search] price filter parsed from “under 500”
 - ✅ [search] flagged listing never appears in search
 - ✅ [agent] price/stock/budget accuracy: “diwali gift 2000 tak maa ke liye”
@@ -132,7 +132,7 @@ All checks passed.
 - ✅ [listing] tiny/blank photo prompts a retake
 - ✅ [listing] draft has Hindi + English copy and a price hint, but no final price field
 - ✅ [persistence] replaying the mutation log on a fresh seed reproduces the exact state (18 logged actions)
-- ✅ [persistence] log fits the signed cookie budget (943 bytes in 1 cookie(s))
+- ✅ [persistence] log fits the signed cookie budget (953 bytes in 1 cookie(s))
 - ✅ [persistence] cookie round-trip returns the same log
 - ✅ [persistence] tampered cookie is rejected (ignored, never trusted)
 - ✅ [persistence] seed order ids are deterministic across cold starts (grp_seed_NN)
@@ -152,7 +152,7 @@ All checks passed.
 - ✅ [reviews] admin can remove a held review
 - ✅ [reviews] reviews persist across instances (replayed from the cookie log)
 - ✅ [reviews] reviews never touch the ledger (books still balance)
-- ✅ [i18n] every phrase has English and Hindi text (564 phrases)
+- ✅ [i18n] every phrase has English and Hindi text (597 phrases)
 - ✅ [i18n] every Hindi translation is written in Devanagari
 - ✅ [i18n] placeholders like {n} match between English and Hindi
 - ✅ [i18n] client components only use keys that exist in the dictionary

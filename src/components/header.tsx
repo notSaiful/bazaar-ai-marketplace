@@ -25,9 +25,14 @@ export async function Header() {
     <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
       <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
         {!shop && <Suspense><MobileNav d={sideNavData(s)} /></Suspense>}
-        <Link href="/" className={`flex items-center gap-2 text-base font-semibold tracking-tight ${shop ? "" : "lg:hidden"}`}>
-          {shop && <LogoMark className="size-8" />}Bazaar
+        <Link href="/" aria-label="Bazaar, home" className={`flex items-center gap-2.5 ${shop ? "" : "lg:hidden"}`}>
+          {shop && <LogoMark className="size-8" />}<span className="font-display text-[22px] font-medium leading-none tracking-tight">Bazaar</span>
         </Link>
+        {shop && (
+          <nav aria-label="Primary" className="ml-2 hidden items-center gap-5 text-sm lg:flex">
+            {[["/search", "Shop", "Shop"], ["/#collections", "Collections", "संग्रह"], ["/#makers", "Makers", "कारीगर"]].map(([href, en, hin]) => <Link key={href} href={href} className="text-muted transition hover:text-fg">{s.lang === "hi" ? hin : en}</Link>)}
+          </nav>
+        )}
         {shop ? (
           <HeaderSearch placeholder={t("search_ph", s.lang)} />
         ) : (

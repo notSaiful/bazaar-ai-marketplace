@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Instrument_Sans } from "next/font/google";
 import Link from "next/link";
 import { LogoMark } from "@/components/logo";
 import "./globals.css";
@@ -23,13 +24,16 @@ import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
 import { clientMessages, t } from "@/lib/i18n";
 
+const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["opsz"] });
+const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
+
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: { default: "Bazaar AI: one cart, many makers", template: "%s · Bazaar AI" },
+  title: { default: "Bazaar: one cart, many makers", template: "%s · Bazaar" },
   description: "AI-first multi-vendor marketplace: photo-to-listing, Hinglish search, one checkout, transparent commission.",
 };
-export const viewport: Viewport = { themeColor: "#09090a", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#f7f3ec", width: "device-width", initialScale: 1 };
 
 const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}document.documentElement.classList.add('js-reveal');setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
 
@@ -37,7 +41,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await getSession();
   const shop = s.role === "customer";
   return (
-    <html lang={s.lang} suppressHydrationWarning>
+    <html lang={s.lang} suppressHydrationWarning className={`${display.variable} ${sans.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-dvh antialiased">
         {process.env.PREVIEW_BANNER === "1" && (
@@ -52,27 +56,42 @@ export default async function RootLayout({ children }: { children: React.ReactNo
             <div className={`flex min-w-0 flex-1 flex-col ${shop ? "pb-16 md:pb-0" : ""}`}>
               <Header />
               <main id="main" className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 sm:py-10 ${shop ? "max-w-7xl" : "max-w-6xl"}`}>{children}</main>
-              <footer className="border-t border-line">
-                <div className={`mx-auto grid w-full gap-8 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-10 sm:grid-cols-[1.4fr_1fr_1fr_auto] sm:px-8`}>
+              <footer className="mt-8 border-t border-line bg-surface2/50">
+                <div className={`mx-auto grid w-full gap-10 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-14 sm:px-8 lg:grid-cols-[1.6fr_1fr_1fr_1fr]`}>
                   <div>
-                    <div className="flex items-center gap-2 text-sm font-semibold tracking-tight"><LogoMark className="size-6" />Bazaar</div>
-                    <p className="mt-1 max-w-xs text-sm text-muted">{authMode() === "demo" ? t("brand.tagline", s.lang) : "One cart, many makers. Test mode: payments are simulated."}</p>
+                    <Link href="/" className="inline-flex items-center gap-2.5"><LogoMark className="size-8" /><span className="font-display text-3xl font-medium leading-none tracking-tight">Bazaar</span></Link>
+                    <p className="font-display mt-4 max-w-xs text-xl leading-snug text-fg/80">{authMode() === "demo" ? t("brand.tagline", s.lang) : "One cart, many makers."}</p>
+                    <p className="mt-3 max-w-xs text-sm text-muted">{s.lang === "hi" ? "परीक्षण मोड: भुगतान नकली हैं, कोई असली पैसा नहीं चलता।" : "Test mode: payments are simulated and no real money moves."}</p>
                   </div>
-                  <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2 text-sm">
-                    <p className="text-xs font-medium text-muted">{t("nav.shop", s.lang)}</p>
-                    <Link className="hover:text-muted" href="/search">{t("nav.allProducts", s.lang)}</Link>
-                    <Link className="hover:text-muted" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
-                    <Link className="hover:text-muted" href="/orders">{t("nav.orders", s.lang)}</Link>
-                    <Link className="hover:text-muted" href="/account">{t("nav.account", s.lang)}</Link>
+                  <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2.5 text-sm">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("nav.shop", s.lang)}</p>
+                    <Link className="hover:text-pop" href="/search">{t("nav.allProducts", s.lang)}</Link>
+                    <Link className="hover:text-pop" href="/#collections">{s.lang === "hi" ? "संग्रह" : "Collections"}</Link>
+                    <Link className="hover:text-pop" href="/#makers">{s.lang === "hi" ? "कारीगर" : "Makers"}</Link>
+                    <Link className="hover:text-pop" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
+                    <Link className="hover:text-pop" href="/orders">{t("nav.orders", s.lang)}</Link>
                   </nav>
-                  <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2 text-sm">
-                    <p className="text-xs font-medium text-muted">{t("nav.resources", s.lang)}</p>
-                    <a className="hover:text-muted" href="/credits">{t("nav.photoCredits", s.lang)}</a>
-                    <a className="hover:text-muted" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
+                  <nav aria-label={s.lang === "hi" ? "बेचें" : "Sell"} className="flex flex-col gap-2.5 text-sm">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{s.lang === "hi" ? "बेचें" : "Sell"}</p>
+                    <Link className="hover:text-pop" href={authMode() === "supabase" ? "/register?as=seller" : "/seller/onboarding"}>{s.lang === "hi" ? "दुकान खोलें" : "Open a shop"}</Link>
+                    <Link className="hover:text-pop" href={authMode() === "supabase" ? "/seller/hub" : "/seller"}>{s.lang === "hi" ? "विक्रेता डैशबोर्ड" : "Seller dashboard"}</Link>
+                    <Link className="hover:text-pop" href="/seller/growth">Growth Studio</Link>
+                    <Link className="hover:text-pop" href="/samples">{t("samples.tab", s.lang)}</Link>
+                  </nav>
+                  <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2.5 text-sm">
+                    <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("nav.resources", s.lang)}</p>
+                    {process.env.PREVIEW_BANNER === "1" && <Link className="hover:text-pop" href="/preview">{s.lang === "hi" ? "प्रीव्यू गाइड" : "Preview guide"}</Link>}
+                    <a className="hover:text-pop" href="/credits">{t("nav.photoCredits", s.lang)}</a>
+                    <a className="hover:text-pop" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
+                    <Link className="hover:text-pop" href="/account">{t("nav.account", s.lang)}</Link>
                     {shop && <TourStartButton />}
-                    <span className="text-muted"><LangToggle lang={s.lang} /></span>
                   </nav>
-                  <LiveClock />
+                </div>
+                <div className="border-t border-line">
+                  <div className={`mx-auto flex w-full flex-wrap items-center justify-between gap-3 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-4 text-xs text-muted sm:px-8`}>
+                    <span>© Bazaar. {s.lang === "hi" ? "हाथ से बनी चीज़ें, एक चेकआउट।" : "Handmade goods, one checkout."}</span>
+                    <span className="flex items-center gap-4"><LangToggle lang={s.lang} /><LiveClock /></span>
+                  </div>
                 </div>
               </footer>
             </div>

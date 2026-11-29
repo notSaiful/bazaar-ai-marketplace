@@ -22,7 +22,7 @@ export async function AuthStatus() {
       {a.user.role === "admin" && <Link href="/admin" className="hidden text-sm hover:underline sm:inline">Admin</Link>}
       {a.user.vendorIds.length > 0 && <Link href="/seller/hub" className="hidden text-sm hover:underline sm:inline">My shop</Link>}
       <Link href="/account/orders" className="hidden text-sm hover:underline sm:inline">Orders</Link>
-      <Link href="/account/notifications" className="relative text-sm hover:underline" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>Alerts{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-white tabular-nums">{unread > 99 ? "99+" : unread}</span>}</Link>
+      <Link href="/account/notifications" className="relative text-sm hover:underline" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>Alerts{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-accent-fg tabular-nums">{unread > 99 ? "99+" : unread}</span>}</Link>
       <form action={signOutAction}><button className={btn("outline", "sm")}>Sign out</button></form>
     </div>
   );

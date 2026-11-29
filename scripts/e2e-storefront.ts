@@ -40,7 +40,7 @@ async function main() {
     /* ---- a guest browses ---- */
     const g = await open();
     await g.page.goto(BASE + "/"); let t = await text(g.page);
-    ok("the homepage shows real products and shops from PostgreSQL", t.includes("Brass Diya Set of 6") && /makers/i.test(t) && /₹\s?\d/.test(t));
+    ok("the homepage shows real products (linked, priced) and the real shops from PostgreSQL", (await g.page.locator("a[href^='/product/']").count()) >= 8 && /₹\s?\d/.test(t) && ["Ghar Sajawat", "Rangrez Textiles", "Meenakari Jewels"].every((n) => t.includes(n)) && /makers/i.test(t));
     ok("the real-account site says test mode, not 'Demo mode', and offers no demo assistant", /Test mode/.test(t) && !/Demo mode/.test(t) && !/Ask for help/.test(t));
     await g.page.screenshot({ path: `${SHOTS}/1-home-desktop.png`, fullPage: false });
     await g.page.goto(BASE + "/search?q=diya"); t = await text(g.page);
@@ -48,7 +48,8 @@ async function main() {
     await g.page.goto(BASE + "/search?q=" + encodeURIComponent("sardi ke liye shawl")); ok("Hinglish search works on real data (sardi ke liye shawl)", /Shawl/i.test(await text(g.page)));
     await g.page.goto(BASE + "/search?q=" + encodeURIComponent("sasta kurta")); t = await text(g.page); ok("'sasta kurta' returns kurtas", /Kurta/i.test(t));
     await g.page.goto(BASE + "/search?category=jewellery"); ok("category browsing lists jewellery", /Jhumka|Necklace|Earrings|Bangles/i.test(await text(g.page)));
-    await g.page.goto(BASE + "/search?min=500&max=800&sort=price_asc"); t = await text(g.page); ok("price filter and sorting work", /₹\d/.test(t) && !/₹1,/.test(t.split("Sort")[0] ?? ""));
+    await g.page.goto(BASE + "/search?min=500&max=800&sort=price_asc"); t = await text(g.page); const sellPrices = await g.page.$$eval("article div.tabular-nums > span.font-semibold", (els) => els.map((e) => Number((e.textContent || "").replace(/[^0-9]/g, ""))));
+    ok("price filter and sorting work: every card is priced between ₹500 and ₹800 and the list ascends", /₹\d/.test(t) && sellPrices.length > 0 && sellPrices.every((v) => v >= 500 && v <= 800) && sellPrices.every((v, i, a) => i === 0 || a[i - 1] <= v), sellPrices.join());
     await g.page.goto(BASE + "/search?q=zzzzqqq"); ok("an empty search shows a helpful empty state, not an error", !/Application error|Something went wrong/i.test(await text(g.page)));
     await g.page.screenshot({ path: `${SHOTS}/2-search-desktop.png`, fullPage: false });
 

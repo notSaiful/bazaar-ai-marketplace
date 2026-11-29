@@ -50,6 +50,8 @@ export interface Product {
   hue: number;
   emoji: string;
   image?: string; // optional uploaded data URL
+  /** All photos in order (the first is `image`). Sellers can upload several; the demo catalogue has one each. */
+  images?: string[];
   rating: number;
   /** How many ratings `rating` averages (seed data has more ratings than written reviews). */
   ratingCount?: number;

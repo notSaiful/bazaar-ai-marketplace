@@ -61,9 +61,9 @@ export function Skeleton({ className }: { className?: string }) {
 
 export function EmptyState({ emoji = "🧺", title, hint, action }: { emoji?: string; title: string; hint?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-center gap-3 rounded-2xl border border-dashed border-line bg-surface px-6 py-14 text-center">
-      <div className="text-5xl" aria-hidden>{emoji}</div>
-      <h3 className="text-lg font-semibold">{title}</h3>
+    <div className="flex flex-col items-center gap-3 rounded-lg border border-line bg-surface px-6 py-14 text-center">
+      <div className="grid size-14 place-items-center rounded-full border border-line bg-surface2 text-2xl" aria-hidden>{emoji}</div>
+      <h3 className="font-display text-xl font-medium tracking-tight">{title}</h3>
       {hint && <p className="max-w-sm text-sm text-muted">{hint}</p>}
       {action}
     </div>
@@ -72,9 +72,9 @@ export function EmptyState({ emoji = "🧺", title, hint, action }: { emoji?: st
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "ok" | "warn" | "bad" }) {
   return (
-    <Card className="p-4">
-      <div className="text-xs font-medium uppercase tracking-wide text-muted">{label}</div>
-      <div className={cn("mt-1 text-2xl font-semibold tabular-nums", tone === "warn" && "text-warn", tone === "bad" && "text-bad", tone === "ok" && "text-ok")}>{value}</div>
+    <Card className="px-4 py-3.5">
+      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</div>
+      <div className={cn("mt-1.5 text-[26px] font-semibold leading-none tabular-nums tracking-tight", tone === "warn" && "text-warn", tone === "bad" && "text-bad", tone === "ok" && "text-ok")}>{value}</div>
       {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
     </Card>
   );
@@ -140,5 +140,20 @@ export function TabLink({ href, active, children }: { href: string; active?: boo
     <Link href={href} className={cn("whitespace-nowrap rounded-lg px-3 py-1.5 text-sm font-medium transition", active ? "bg-accent-soft text-accent" : "text-muted hover:bg-surface2 hover:text-fg")}>
       {children}
     </Link>
+  );
+}
+
+/** Where you are: Home / Category / Product. The last item is the current page. */
+export function Breadcrumbs({ items }: { items: { label: string; href?: string }[] }) {
+  return (
+    <nav aria-label="Breadcrumb" className="text-sm text-muted">
+      <ol className="flex flex-wrap items-center gap-x-2 gap-y-1">
+        {items.map((it, i) => (
+          <li key={it.label} className="flex items-center gap-2">
+            {it.href && i < items.length - 1 ? <Link href={it.href} className="transition hover:text-fg">{it.label}</Link> : <span aria-current={i === items.length - 1 ? "page" : undefined} className={i === items.length - 1 ? "line-clamp-1 text-fg" : ""}>{it.label}</span>}
+            {i < items.length - 1 && <span aria-hidden className="text-line">/</span>}
+          </li>))}
+      </ol>
+    </nav>
   );
 }
