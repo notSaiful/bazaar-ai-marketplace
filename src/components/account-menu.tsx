@@ -8,15 +8,16 @@ import { useLang, useT } from "./lang";
 export function AccountMenu({ name, role, ordersLabel }: { name: string; role: string; ordersLabel: string }) {
   const t = useT();
   const hi = useLang() === "hi";
-  const [open, setOpen] = useState(false);
+  const [openFor, setOpenFor] = useState<string | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const pathname = usePathname();
-
-  useEffect(() => setOpen(false), [pathname]);
+  // Open only for the page it was opened on, so navigating closes it without a state-setting effect.
+  const open = openFor === pathname;
+  const setOpen = (v: boolean | ((o: boolean) => boolean)) => setOpenFor((cur) => ((typeof v === "function" ? v(cur === pathname) : v) ? pathname : null));
   useEffect(() => {
     if (!open) return;
-    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpen(false); };
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpen(false); };
+    const onDown = (e: MouseEvent) => { if (!ref.current?.contains(e.target as Node)) setOpenFor(null); };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") setOpenFor(null); };
     document.addEventListener("mousedown", onDown);
     document.addEventListener("keydown", onKey);
     return () => { document.removeEventListener("mousedown", onDown); document.removeEventListener("keydown", onKey); };

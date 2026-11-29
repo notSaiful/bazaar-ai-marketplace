@@ -155,12 +155,13 @@ export function SideNav({ d }: { d: SideNavData }) {
 
 export function MobileNav({ d }: { d: SideNavData }) {
   const t = useT();
-  const [open, setOpen] = useState(false);
   const path = usePathname();
-  useEffect(() => setOpen(false), [path]);
+  const [openFor, setOpenFor] = useState<string | null>(null);
+  const open = openFor === path; // closes automatically on navigation
+  const setOpen = (v: boolean) => setOpenFor(v ? path : null);
   useEffect(() => {
     if (!open) return;
-    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const k = (e: KeyboardEvent) => e.key === "Escape" && setOpenFor(null);
     document.addEventListener("keydown", k);
     document.body.style.overflow = "hidden";
     return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };

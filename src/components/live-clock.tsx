@@ -1,17 +1,17 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useSyncExternalStore } from "react";
 import { useLang } from "./lang";
 
-/** Live India time, like a shop's "open now" clock. Renders nothing until mounted to avoid hydration mismatch. */
+/** One shared 1-second tick. The snapshot is a whole second so it stays stable between ticks. */
+const subscribeTick = (cb: () => void) => { const id = setInterval(cb, 1000); return () => clearInterval(id); };
+const readSecond = () => Math.floor(Date.now() / 1000);
+
+/** Live India time, like a shop's "open now" clock. Renders nothing on the server and until hydrated (no mismatch). */
 export function LiveClock() {
-  const [now, setNow] = useState<Date | null>(null);
+  const sec = useSyncExternalStore(subscribeTick, readSecond, () => 0);
   const loc = useLang() === "hi" ? "hi-IN-u-nu-latn" : "en-IN";
-  useEffect(() => {
-    setNow(new Date());
-    const id = setInterval(() => setNow(new Date()), 1000);
-    return () => clearInterval(id);
-  }, []);
-  if (!now) return <span className="inline-block h-10" aria-hidden />;
+  if (!sec) return <span className="inline-block h-10" aria-hidden />;
+  const now = new Date(sec * 1000);
   const tz = { timeZone: "Asia/Kolkata" } as const;
   return (
     <span className="block text-right">

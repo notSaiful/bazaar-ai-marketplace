@@ -1,30 +1,18 @@
 "use client";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useSyncExternalStore, useTransition } from "react";
 import { inputCls } from "./ui";
 import { useT } from "./lang";
-
-type Theme = "system" | "light" | "dark";
+import { readThemePref, subscribeTheme, writeThemePref, type Theme } from "./theme-store";
 
 export function AccountSettings({ lang }: { lang: "en" | "hi" }) {
   const router = useRouter();
   const [pending, start] = useTransition();
-  const [theme, setTheme] = useState<Theme>("system");
+  const theme = useSyncExternalStore(subscribeTheme, readThemePref, () => "system" as Theme);
   const t = useT();
 
-  useEffect(() => {
-    try {
-      const t = localStorage.getItem("theme");
-      setTheme(t === "dark" || t === "light" ? t : "system");
-    } catch {}
-  }, []);
 
-  const applyTheme = (t: Theme) => {
-    setTheme(t);
-    const dark = t === "dark" || (t === "system" && matchMedia("(prefers-color-scheme: dark)").matches);
-    document.documentElement.classList.toggle("dark", dark);
-    try { if (t === "system") localStorage.removeItem("theme"); else localStorage.setItem("theme", t); } catch {}
-  };
+  const applyTheme = (t: Theme) => writeThemePref(t);
 
   const setLang = (l: string) =>
     start(async () => {

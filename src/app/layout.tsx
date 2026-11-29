@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import Link from "next/link";
 import { LogoMark } from "@/components/logo";
 import "./globals.css";
 import { Header } from "@/components/header";
@@ -55,10 +56,10 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </div>
                   <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.shop", s.lang)}</p>
-                    <a className="hover:text-muted" href="/search">{t("nav.allProducts", s.lang)}</a>
-                    <a className="hover:text-muted" href="/wishlist">{t("nav.wishlist", s.lang)}</a>
-                    <a className="hover:text-muted" href="/orders">{t("nav.orders", s.lang)}</a>
-                    <a className="hover:text-muted" href="/account">{t("nav.account", s.lang)}</a>
+                    <Link className="hover:text-muted" href="/search">{t("nav.allProducts", s.lang)}</Link>
+                    <Link className="hover:text-muted" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
+                    <Link className="hover:text-muted" href="/orders">{t("nav.orders", s.lang)}</Link>
+                    <Link className="hover:text-muted" href="/account">{t("nav.account", s.lang)}</Link>
                   </nav>
                   <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.resources", s.lang)}</p>

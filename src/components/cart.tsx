@@ -1,5 +1,5 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Bookmark, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { btn, ProductArt, EmptyState, Skeleton } from "./ui";
@@ -30,23 +30,27 @@ export const useCart = () => {
   return c;
 };
 
+/** The cart lives in localStorage; it is read as an external store so every tab and component stays in sync. */
+const CART_KEY = "bazaar_cart";
+const cartListeners = new Set<() => void>();
+const subscribeCart = (cb: () => void) => {
+  cartListeners.add(cb);
+  window.addEventListener("storage", cb);
+  return () => { cartListeners.delete(cb); window.removeEventListener("storage", cb); };
+};
+const readCartRaw = () => { try { return localStorage.getItem(CART_KEY) || "[]"; } catch { return "[]"; } };
+const parseCart = (raw: string): CartLine[] => { try { const v = JSON.parse(raw); return Array.isArray(v) ? v : []; } catch { return []; } };
+const writeCart = (next: CartLine[]) => { try { localStorage.setItem(CART_KEY, JSON.stringify(next)); } catch {} cartListeners.forEach((f) => f()); };
+
 export function CartProvider({ children }: { children: ReactNode }) {
-  const [lines, setLines] = useState<CartLine[]>([]);
+  const raw = useSyncExternalStore(subscribeCart, readCartRaw, () => "[]");
+  const lines = useMemo(() => parseCart(raw), [raw]);
   const [open, setOpen] = useState(false);
-  useEffect(() => {
-    try { setLines(JSON.parse(localStorage.getItem("bazaar_cart") || "[]")); } catch {}
-    const onStorage = () => { try { setLines(JSON.parse(localStorage.getItem("bazaar_cart") || "[]")); } catch {} };
-    window.addEventListener("storage", onStorage);
-    return () => window.removeEventListener("storage", onStorage);
-  }, []);
-  const save = useCallback((next: CartLine[]) => { setLines(next); localStorage.setItem("bazaar_cart", JSON.stringify(next)); }, []);
+  const save = useCallback((next: CartLine[]) => writeCart(next), []);
   const add = useCallback((id: string, qty = 1, opts?: { open?: boolean }) => {
-    setLines((cur) => {
-      const ex = cur.find((l) => l.productId === id);
-      const next = ex ? cur.map((l) => (l.productId === id ? { ...l, qty: l.qty + qty } : l)) : [...cur, { productId: id, qty }];
-      localStorage.setItem("bazaar_cart", JSON.stringify(next));
-      return next;
-    });
+    const cur = parseCart(readCartRaw());
+    const ex = cur.find((l) => l.productId === id);
+    writeCart(ex ? cur.map((l) => (l.productId === id ? { ...l, qty: l.qty + qty } : l)) : [...cur, { productId: id, qty }]);
     if (opts?.open !== false) setOpen(true);
   }, []);
   const setQty = useCallback((id: string, qty: number) => save(lines.map((l) => (l.productId === id ? { ...l, qty: Math.max(1, qty) } : l))), [lines, save]);
@@ -68,18 +72,20 @@ export function usePricedCart() {
 }
 
 /** Live prices and details for any list of lines, from the server's pricing endpoint (prices are never stored in the browser). */
+const EMPTY_PRICED: PricedCartDTO = { groups: [], total: 0, count: 0, issues: [] };
 function usePriced(lines: CartLine[]) {
   const [data, setData] = useState<PricedCartDTO | null>(null);
   const key = JSON.stringify(lines);
+  const empty = lines.length === 0;
   useEffect(() => {
-    if (!lines.length) { setData({ groups: [], total: 0, count: 0, issues: [] }); return; }
+    if (empty) return;
     const ctl = new AbortController();
     fetch("/api/cart/price", { method: "POST", body: JSON.stringify({ lines }), headers: { "content-type": "application/json" }, signal: ctl.signal })
       .then((r) => r.json()).then(setData).catch(() => {});
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [key]);
-  return data;
+  }, [key, empty]);
+  return empty ? EMPTY_PRICED : data;
 }
 
 export function CartLines({ compact = false }: { compact?: boolean }) {
