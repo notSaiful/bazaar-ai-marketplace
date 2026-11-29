@@ -46,3 +46,9 @@ Audit any running deployment with `npm run preview:check -- <url>`.
 Side effect to know about: `vercel curl` created a **Protection Bypass for Automation** token on the project (used only for verification, never printed or stored in the repository). Revoke it in Vercel: Project, Settings, Deployment Protection, Protection Bypass for Automation.
 
 For real accounts on Vercel (not done): set `AUTH_MODE=supabase`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `DATABASE_URL` (a confirmed database), `SITE_URL`, and `CRON_SECRET` (16+ characters; Vercel Cron sends it) so `/api/cron/maintenance` can run; schedule it every minute or two.
+
+## Preview 2: the "Paper & Ink" redesign (2026-11-29)
+`https://vendora-marketplace-tokrdalnn-notsaifuls-projects.vercel.app` (Preview, protected: open it while logged into the owning Vercel account). Built from commit `5cd26a2` with the same per-deployment settings as the first preview. The first preview (`...fuja4xexr...`) still exists and shows the earlier design.
+
+- The protection-bypass token created earlier by `vercel curl` was **revoked** (the project now has 0 tokens) and none was created for this deployment. A protected deployment therefore cannot be browsed by automation; verification of this preview was: target `preview`, status Ready, anonymous request redirects to Vercel SSO (protection on), clean build log, production untouched (no production deployment created; newest is 28 Nov 22:20), `main` unchanged. The same build, with the same environment, was audited locally: `npm run preview:check` 55/55, Lighthouse accessibility 100 on three key pages, all journeys green. Please open the live URL and report anything that differs.
+- Do not run `vercel curl` against this project: it silently creates a new protection-bypass token.
