@@ -15,6 +15,8 @@ import { authMode } from "@/lib/auth/config";
 import { LiveClock } from "@/components/live-clock";
 import { SideNav } from "@/components/side-nav";
 import { sideNavData } from "@/lib/nav";
+import { workspaceKind } from "@/lib/workspace";
+import { getAuth } from "@/lib/auth/session";
 import { getWishlistIds } from "@/lib/wishlist";
 import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
@@ -42,7 +44,11 @@ const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
-  const shop = s.role === "customer";
+  // One shell per area, chosen by the URL: the public marketplace, the Seller Portal, or the Admin Control Centre.
+  const ws = await workspaceKind();
+  const shop = !ws;
+  const real = authMode() === "supabase";
+  const realUser = ws && real ? (await getAuth()).user : null;
   return (
     <html lang={s.lang} suppressHydrationWarning className={`${display.variable} ${displayHi.variable} ${sans.variable} ${sansHi.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
@@ -51,11 +57,11 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <div role="note" className="bg-fg px-4 py-1.5 text-center text-xs text-bg">Preview: demo data, test mode, no real money or accounts. <a href="/preview" className="font-medium underline">What works here</a></div>
         )}
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg">{t("a11y.skip", s.lang)}</a>
-        <LangProvider lang={s.lang} msgs={clientMessages(s.lang, s.role)}>
+        <LangProvider lang={s.lang} msgs={clientMessages(s.lang, shop ? "customer" : "seller")}>
         <CartProvider>
-          <WishlistProvider initial={s.role === "customer" ? await getWishlistIds() : []}>
+          <WishlistProvider initial={shop ? await getWishlistIds() : []}>
           <div className="flex min-h-dvh">
-            {!shop && <Suspense><SideNav d={sideNavData(s)} /></Suspense>}
+            {ws && <Suspense><SideNav d={sideNavData(s, ws, real ? { name: realUser?.displayName ?? realUser?.email ?? "Account" } : undefined)} /></Suspense>}
             <div className={`flex min-w-0 flex-1 flex-col ${shop ? "pb-16 md:pb-0" : ""}`}>
               <Header />
               <main id="main" className={`mx-auto w-full flex-1 px-4 py-8 sm:px-8 sm:py-10 ${shop ? "max-w-7xl" : "max-w-6xl"}`}>{children}</main>
@@ -76,10 +82,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </nav>
                   <nav aria-label={s.lang === "hi" ? "बेचें" : "Sell"} className="flex flex-col gap-2.5 text-sm">
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{s.lang === "hi" ? "बेचें" : "Sell"}</p>
-                    <Link className="hover:text-pop" href={authMode() === "supabase" ? "/register?as=seller" : "/seller/onboarding"}>{s.lang === "hi" ? "दुकान खोलें" : "Open a shop"}</Link>
-                    <Link className="hover:text-pop" href={authMode() === "supabase" ? "/seller/hub" : "/seller"}>{s.lang === "hi" ? "विक्रेता डैशबोर्ड" : "Seller dashboard"}</Link>
-                    <Link className="hover:text-pop" href="/seller/growth">Growth Studio</Link>
-                    <Link className="hover:text-pop" href="/samples">{t("samples.tab", s.lang)}</Link>
+                    <Link className="font-semibold hover:text-pop" href="/sell">{t("nav.sellOnBazaar", s.lang)}</Link>
+                    <Link className="hover:text-pop" href="/seller">{t("seller.nav.portal", s.lang)}</Link>
                   </nav>
                   <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2.5 text-sm">
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("nav.resources", s.lang)}</p>

@@ -62,3 +62,6 @@ Observed while deploying (not caused by this work): a production deployment (`..
 
 ## Preview 4: Market Stall, product page and review fixes (2026-11-29)
 `https://vendora-marketplace-b95n7l8wg-notsaifuls-projects.vercel.app` (Preview, protected). Built from the commit after `b57367c` (message starts "feat: product page in Market Stall"). Same per-deployment settings. `vercel inspect`: target preview, Ready; anonymous request 302 (protection on); no bypass token created. Local audit of the same build: e2e 93/93, e2e:storefront 50/50, evals 208/208, lint and typecheck clean. Not opened by me (protected), so live appearance is unverified.
+
+## Preview 5: portal consolidation and Reels (2026-11-29)
+Branch `feat/postgres-store-and-growth-studio`, same demo-only per-deployment settings as earlier previews (no database, no real accounts). The demo shows the single Seller Portal shell, the footer entry (`/sell`), the Reels feed with the sample reels and the demo Reels Studio. **The database-backed Reels (migration 0018: upload, review, approval, publishing, likes, reports, analytics, moderation) cannot run in this preview** because it has no database; it is verified locally on real PostgreSQL and real Supabase Auth (`reels:test` 73/73, `e2e:reels` 57/57). Migration 0018 is local only, like 0010 to 0017; nothing was applied to the hosted Supabase project.

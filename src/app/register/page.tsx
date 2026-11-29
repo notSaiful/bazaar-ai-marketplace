@@ -11,7 +11,7 @@ export default async function Register({ searchParams }: { searchParams: Promise
   const a = await getAuth();
   if (a.mode !== "supabase") redirect("/auth-not-configured");
   const seller = q.as === "seller";
-  const next = safeNext(q.next, seller ? "/seller/hub" : "/");
+  const next = safeNext(q.next, seller ? "/sell" : "/");
   return (
     <div className="mx-auto max-w-sm space-y-6 pt-6">
       <div><h1 className="text-2xl font-semibold tracking-tight">{seller ? "Open your shop" : "Create your account"}</h1><p className="text-sm text-muted">{seller ? "Create an account, confirm your email, then register your shop for approval." : "Shop from independent sellers across India."}</p></div>

@@ -1,4 +1,6 @@
 import { registerSellerAction } from "@/app/actions";
+import { RealOnboarding } from "./real";
+import { authMode } from "@/lib/auth/config";
 import { getSeller } from "@/lib/store";
 import { getSession } from "@/lib/session";
 import { bpsToPct } from "@/lib/money";
@@ -12,6 +14,7 @@ export async function generateMetadata() {
 }
 export default async function Onboarding({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealOnboarding sp={sp} />;
   const s = await getSession();
   const L = s.lang;
   const me = getSeller(s.sellerId)!;

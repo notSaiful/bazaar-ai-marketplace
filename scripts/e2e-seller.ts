@@ -232,8 +232,8 @@ async function main() {
     t = await acted(st.page, () => srow.getByRole("button", { name: "Update" }).click());
     ok("staff can adjust stock (and it is recorded under their name)", /Stock updated: 6 available now/.test(t) && (await q<{ n: number }>("select count(*)::int as n from stock_movements where actor=$1", [staff]))[0].n === 1);
     await cust.page.goto(BASE + `/seller/products/${pid}`); t = await text(cust.page);
-    ok("a customer cannot open the seller editor: with no shop they are sent to set one up", /\/seller\/hub/.test(cust.page.url()) && !/Publish/.test(t));
-    await cust.page.goto(BASE + "/seller/inventory"); await text(cust.page); ok("a customer with no shop is sent to set one up, never shown a shop's stock", /\/seller\/hub/.test(cust.page.url()));
+    ok("a customer cannot open the seller editor: with no shop they are sent to set one up", /\/seller\/onboarding/.test(cust.page.url()) && !/Publish/.test(t));
+    await cust.page.goto(BASE + "/seller/inventory"); await text(cust.page); ok("a customer with no shop is sent to set one up, never shown a shop's stock", /\/seller\/onboarding/.test(cust.page.url()));
     await q("update products set status='draft' where id=$1", [pid]);
     const hidden = await anonCtx.ctx.request.get(BASE + (await q<{ u: string }>("select images[1] as u from products where id=$1", [pid]))[0].u);
     ok("once a product is not live its photos stop being public", hidden.status() === 404);

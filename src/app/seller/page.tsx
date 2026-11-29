@@ -6,6 +6,8 @@ import { t } from "@/lib/i18n";
 import { setStockAction } from "@/app/actions";
 import { Flash } from "@/components/flash";
 import { btn, inputCls } from "@/components/ui";
+import { authMode } from "@/lib/auth/config";
+import { RealSellerHome } from "./real-home";
 
 export async function generateMetadata() {
   const s = await getSession();
@@ -13,6 +15,7 @@ export async function generateMetadata() {
 }
 export default async function SellerHome({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealSellerHome sp={sp} />;
   const s = await getSession();
   const L = s.lang;
   const d = db();

@@ -4,12 +4,15 @@ import { formatINR, formatINRExact, bpsToPct } from "@/lib/money";
 import { shortDate, shortId } from "@/lib/utils";
 import { fmtDate, t } from "@/lib/i18n";
 import { Badge, Card, EmptyState, Stat, StatusPill } from "@/components/ui";
+import { authMode } from "@/lib/auth/config";
+import { RealEarnings } from "./real";
 
 export async function generateMetadata() {
   const s = await getSession();
   return { title: t("nav.earnings", s.lang) };
 }
 export default async function Earnings() {
+  if (authMode() === "supabase") return <RealEarnings />;
   const s = await getSession();
   const L = s.lang;
   const d = db();

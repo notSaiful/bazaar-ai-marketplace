@@ -4,7 +4,7 @@ import { LogoMark } from "./logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Menu, Package, Search, Settings, ShieldAlert, Store, Users, Wallet, X,
+  Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Search, Settings, ShieldAlert, Store, Users, Wallet, Warehouse, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "./lang";
@@ -15,7 +15,10 @@ export interface SideNavData {
   labels: { orders: string; shop: string; categories: string; sellers: string };
   categories: { slug: string; name: string; emoji: string }[];
   makers: { id: string; name: string; emoji: string; hue: number }[];
-  live: number;
+  /** Products live on the marketplace; null for real accounts (not shown). */
+  live: number | null;
+  /** Real accounts: only pages that already run on the database are listed. */
+  real?: boolean;
 }
 
 type Item = { href: string; label: string; icon: typeof Home; exact?: boolean };
@@ -59,20 +62,30 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
       ? [
           { href: "/seller", label: t("nav.dashboard"), icon: LayoutDashboard, exact: true },
           { href: "/seller/products", label: t("nav.products"), icon: Boxes },
+          { href: "/seller/inventory", label: t("seller.nav.inventory"), icon: Warehouse },
           { href: "/seller/orders", label: t("nav.orders"), icon: Package },
           { href: "/seller/earnings", label: t("nav.earnings"), icon: Wallet },
-          { href: "/seller/ads", label: t("seller.nav.ads"), icon: Clapperboard },
+          { href: "/seller/growth", label: t("seller.nav.growth"), icon: Megaphone },
+          { href: "/seller/reels", label: t("seller.nav.reels"), icon: Clapperboard },
           { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
         ]
       : d.role === "admin"
-        ? [
-            { href: "/admin", label: t("seller.nav.overview"), icon: LayoutDashboard, exact: true },
-            { href: "/admin/sellers", label: t("seller.nav.sellers"), icon: Users },
-            { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
-            { href: "/admin/orders", label: t("nav.orders"), icon: Package },
-            { href: "/admin/ledger", label: t("seller.nav.money"), icon: Landmark },
-            { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
-          ]
+        ? d.real
+          ? [
+              { href: "/admin/shops", label: t("seller.nav.sellers"), icon: Users },
+              { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
+              { href: "/admin/reels", label: t("seller.nav.reels"), icon: Clapperboard },
+              { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
+            ]
+          : [
+              { href: "/admin", label: t("seller.nav.overview"), icon: LayoutDashboard, exact: true },
+              { href: "/admin/sellers", label: t("seller.nav.sellers"), icon: Users },
+              { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
+              { href: "/admin/orders", label: t("nav.orders"), icon: Package },
+              { href: "/admin/reels", label: t("seller.nav.reels"), icon: Clapperboard },
+              { href: "/admin/ledger", label: t("seller.nav.money"), icon: Landmark },
+              { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
+            ]
         : [
             { href: "/", label: t("nav.home"), icon: Home, exact: true },
             { href: "/search", label: d.labels.shop, icon: Search, exact: true },
@@ -87,7 +100,7 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
         <span className="min-w-0">
           <span className="font-display block text-xl leading-none">Bazaar</span>
           <span className="mt-1 flex items-center gap-1.5 text-xs text-white/70">
-            <span className="status-dot" aria-hidden /> {t("nav.productsLive", { n: d.live })}
+            {d.live === null ? <span>{d.role === "admin" ? t("role.marketplaceAdmin") : t("role.sellerWorkspace")}</span> : <><span className="status-dot" aria-hidden /> {t("nav.productsLive", { n: d.live })}</>}
           </span>
         </span>
       </Link>

@@ -40,7 +40,7 @@ async function main() {
   let r = await visit(P, "/"); ok("homepage loads with real products, prices and the preview banner", r.good && /₹\s?\d/.test(r.t) && /Preview/.test(r.t) && /What works here/.test(r.t), r.t.slice(0, 60));
   await P.screenshot({ path: `${SHOTS}/01-homepage-desktop.png` });
   await links(cu.ctx, P, "the homepage");
-  for (const [path, label] of [["/search", "marketplace listing"], ["/search?q=diya", "search"], ["/search?q=sardi%20ke%20liye%20shawl", "Hinglish search"], ["/search?category=jewellery", "category"], ["/search?q=zzzzqq", "empty search"], ["/cart", "cart"], ["/orders", "orders"], ["/wishlist", "wishlist"], ["/compare", "compare"], ["/samples", "Samples feed"], ["/credits", "credits"], ["/preview", "preview guide"], ["/account", "account"], ["/c/sample", "sample landing page"], ["/login", "login"], ["/register", "register"]] as const) {
+  for (const [path, label] of [["/search", "marketplace listing"], ["/search?q=diya", "search"], ["/search?q=sardi%20ke%20liye%20shawl", "Hinglish search"], ["/search?category=jewellery", "category"], ["/search?q=zzzzqq", "empty search"], ["/cart", "cart"], ["/orders", "orders"], ["/wishlist", "wishlist"], ["/compare", "compare"], ["/reels", "Samples feed"], ["/credits", "credits"], ["/preview", "preview guide"], ["/account", "account"], ["/c/sample", "sample landing page"], ["/login", "login"], ["/register", "register"]] as const) {
     r = await visit(P, path); ok(`${label} (${path}) renders a sensible page`, r.good, `${r.status} ${r.good ? "" : r.t.slice(0, 80)}`);
   }
   r = await visit(P, "/search"); await P.screenshot({ path: `${SHOTS}/02-marketplace-desktop.png` });

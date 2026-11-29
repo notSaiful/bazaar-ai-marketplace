@@ -11,7 +11,7 @@ async function unreadCount(claims: Parameters<typeof withUser>[1]): Promise<numb
 }
 
 /** Header control for real accounts: sign in, or the account name with its areas and a sign-out button. */
-export async function AuthStatus() {
+export async function AuthStatus({ workspace = false }: { workspace?: boolean } = {}) {
   const a = await getAuth();
   if (a.mode !== "supabase") return <span className="hidden text-xs text-warn sm:inline" role="status">Sign-in is not configured</span>;
   if (!a.user) return <Link href="/login" className={btn("outline", "sm")}>Sign in</Link>;
@@ -19,9 +19,8 @@ export async function AuthStatus() {
   return (
     <div className="flex items-center gap-2">
       <span className="hidden max-w-40 truncate text-sm text-muted md:inline" title={a.user.email ?? ""}>{a.user.displayName ?? a.user.email}</span>
-      {a.user.role === "admin" && <Link href="/admin" className="hidden text-sm hover:underline sm:inline">Admin</Link>}
-      {a.user.vendorIds.length > 0 && <Link href="/seller/hub" className="hidden text-sm hover:underline sm:inline">My shop</Link>}
-      <Link href="/account/orders" className="hidden text-sm hover:underline sm:inline">Orders</Link>
+      {!workspace && a.user.role === "admin" && <Link href="/admin" className="hidden text-sm font-semibold hover:underline sm:inline">Admin</Link>}
+      {!workspace && <Link href="/account/orders" className="hidden text-sm hover:underline sm:inline">Orders</Link>}
       <Link href="/account/notifications" className="relative text-sm hover:underline" aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}>Alerts{unread > 0 && <span className="ml-1 rounded-full bg-accent px-1.5 text-xs font-medium text-accent-fg tabular-nums">{unread > 99 ? "99+" : unread}</span>}</Link>
       <form action={signOutAction}><button className={btn("outline", "sm")}>Sign out</button></form>
     </div>

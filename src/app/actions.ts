@@ -184,9 +184,9 @@ export async function moderateReviewAction(f: FormData) { return withState(() =>
 async function removeAdActionImpl(f: FormData) {
   const sess = await requireRole("seller");
   const r = store.moderateAd(s(f, "id"), "remove", sess.sellerId);
-  revalidatePath("/samples");
-  if ("error" in r) back("/seller/ads", "err", t("seller.ads.err.key", sess.lang));
-  back("/seller/ads", "msg", t("seller.ads.removed", sess.lang));
+  revalidatePath("/reels");
+  if ("error" in r) back("/seller/reels", "err", t("seller.ads.err.key", sess.lang));
+  back("/seller/reels", "msg", t("seller.ads.removed", sess.lang));
 }
 async function moderateAdActionImpl(f: FormData) {
   await requireRole("admin");

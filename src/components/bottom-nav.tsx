@@ -12,7 +12,7 @@ export function BottomNav() {
   const path = usePathname();
   const { count, setOpen } = useCart();
   const t = useT();
-  const dark = path === "/samples";
+  const dark = path === "/reels";
   const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] transition-colors";
   // Checkout and payment are single-purpose: no global tab bar to cover the form or lure the buyer away.
   if (path === "/checkout" || path.startsWith("/pay/")) return null;
@@ -20,14 +20,14 @@ export function BottomNav() {
   const links = [
     { href: "/", label: t("nav.home"), icon: Home },
     { href: "/search", label: t("nav.categories"), icon: LayoutGrid },
-    { href: "/samples", label: t("samples.tab"), icon: Clapperboard },
+    { href: "/reels", label: t("samples.tab"), icon: Clapperboard },
     { href: "/wishlist", label: t("nav.wishlist"), icon: Heart },
   ];
   return (
     <nav aria-label={t("nav.tabs")} className={cn("fixed inset-x-0 bottom-0 z-40 border-t pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden", dark ? "dark-tabs border-white/10 bg-black/85 text-white" : "border-line bg-bg/95")}>
       <div className="flex">
         {links.map(({ href, label, icon: Icon }) => (
-          <Link key={href} href={href} data-tour={href === "/samples" ? "samples" : undefined} aria-current={on(href) ? "page" : undefined} className={cn(tab, on(href) ? (dark ? "font-semibold text-white" : "font-semibold text-fg") : dark ? "text-white/60" : "text-muted")}>
+          <Link key={href} href={href} data-tour={href === "/reels" ? "samples" : undefined} aria-current={on(href) ? "page" : undefined} className={cn(tab, on(href) ? (dark ? "font-semibold text-white" : "font-semibold text-fg") : dark ? "text-white/60" : "text-muted")}>
             <span className="relative"><Icon className="size-5" />{href === "/wishlist" && <WishlistCount className="-right-2.5 -top-2 min-w-4 text-[10px]" />}</span>
             {label}
           </Link>

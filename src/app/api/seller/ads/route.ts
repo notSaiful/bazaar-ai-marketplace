@@ -61,8 +61,8 @@ export async function POST(req: Request) {
       if (posterKey) deleteMedia(posterKey);
       return fail(r.code);
     }
-    revalidatePath("/samples");
-    revalidatePath("/seller/ads");
+    revalidatePath("/reels");
+    revalidatePath("/seller/reels");
     return NextResponse.json({ ok: true, id: r.ad.id, held: r.held, durationSec: r.ad.durationSec });
   });
 }

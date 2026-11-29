@@ -48,11 +48,11 @@ export function describe(raw: string): Fail {
   return { ok: false, error: "Something went wrong. Nothing was changed; please try again." };
 }
 
-async function run<T>(pool: pg.Pool, claims: UserClaims, sql: string, args: unknown[]): Promise<{ ok: true; value: T } | Fail> {
+export async function run<T>(pool: pg.Pool, claims: UserClaims, sql: string, args: unknown[]): Promise<{ ok: true; value: T } | Fail> {
   try { const r = await withUser(pool, claims, (c) => c.query(sql, args)); return { ok: true, value: r.rows[0]?.r as T }; }
   catch (e) { return describe((e as Error).message); }
 }
-const id = (v: unknown) => typeof v === "string" && UUID.test(v);
+export const id = (v: unknown) => typeof v === "string" && UUID.test(v);
 
 /* ---------------------------------------------------------------- shops */
 export interface Shop { id: string; name: string; status: string; role: string }

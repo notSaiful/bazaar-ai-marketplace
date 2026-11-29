@@ -159,7 +159,7 @@ async function main() {
     await so.page.goto(`${BASE}/seller/orders/${oMaya}`); t = await text(so.page);
     ok("seller 2 cannot open seller 1's order (404)", /could not be found|not found/i.test(t) && !/DLV-E2E-0001/.test(t));
     await cust.page.goto(`${BASE}/seller/orders/${oMaya}`); t = await text(cust.page);
-    ok("a customer cannot open a seller's order page (404)", /could not be found|not found/i.test(t) && !/Marketplace commission/.test(t));
+    ok("a customer cannot open a seller's order page: they are sent to shop onboarding and see no order data", /\/seller\/onboarding/.test(cust.page.url()) && !/Marketplace commission|DLV-E2E-0001/.test(t));
     const stranger = await open(); await signIn(stranger.page, "kiran@example.com");
     await stranger.page.goto(`${BASE}/account/orders/${groupId}`); ok("another customer cannot open this customer's order (404)", /could not be found|not found/i.test(await text(stranger.page)));
     await stranger.page.goto(`${BASE}/seller/orders`); t = await text(stranger.page);

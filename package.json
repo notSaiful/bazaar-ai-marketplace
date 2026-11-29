@@ -34,7 +34,9 @@
     "e2e:seller": "tsx scripts/e2e-seller.ts",
     "maintenance": "tsx scripts/maintenance.ts",
     "preview:check": "tsx scripts/preview-check.ts",
-    "jobs:test": "tsx scripts/jobs-test.ts"
+    "jobs:test": "tsx scripts/jobs-test.ts",
+    "reels:test": "tsx scripts/reels-test.ts",
+    "e2e:reels": "tsx scripts/e2e-reels.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

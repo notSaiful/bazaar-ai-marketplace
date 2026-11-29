@@ -64,7 +64,7 @@ async function main() {
     ok("sign-up asks the user to confirm their email and does not sign them in", /Check your email/.test(await body(seller.page)));
     await signIn(seller.page, "maya@example.com"); ok("signing in before confirming the email is refused with a neutral message", /do not match, or the email has not been confirmed/.test(await body(seller.page)));
     await confirmAndLand(seller.page, "maya@example.com");
-    ok("the emailed link signs the seller in and lands on the shop page", /\/seller\/hub/.test(seller.page.url()) && /Register your shop/.test(await body(seller.page)));
+    ok("the emailed link signs the seller in and lands on the shop page", /\/seller\/onboarding/.test(seller.page.url()) && /Open your shop/.test(await body(seller.page)));
     await seller.page.screenshot({ path: `${SHOTS}/1-seller-register-shop.png`, fullPage: true });
     await seller.page.fill("input[name=name]", "Maya Handlooms"); await seller.page.fill("input[name=city]", "Jaipur");
     await seller.page.getByRole("button", { name: "Register shop" }).click(); await seller.page.waitForURL(/msg=/);
@@ -89,7 +89,7 @@ async function main() {
     const vid = (await stack.pg.sql.query<{ id: string }>("select id from vendors where name = 'Maya Handlooms'"))[0].id;
     for (const [t, price, stock] of [["Handloom Dupatta", 79900, 12], ["Cotton Kurta", 129900, 8]] as const)
       await stack.pg.sql.query("insert into products (vendor_id, title, category, price_paise, mrp_paise, stock, status) values ($1,$2,'apparel',$3,$3,$4,'live')", [vid, t, price, stock]);
-    await seller.page.goto(BASE + "/seller/hub"); const hubBody = await body(seller.page); ok("the seller now sees the shop as active with a Growth Studio link", /active/.test(hubBody) && (await seller.page.getByRole("link", { name: "Open Growth Studio" }).count()) === 1, `${seller.page.url().replace(BASE, "")} | ${hubBody.slice(0, 260)} | dbStatus=${(await stack.pg.sql.query<{ status: string }>("select status from vendors where name = 'Maya Handlooms'"))[0].status}`);
+    await seller.page.goto(BASE + "/seller"); const hubBody = await body(seller.page); ok("the seller now sees the shop as active in the Seller Portal, with a Growth Studio link", /active/.test(hubBody) && (await seller.page.getByRole("link", { name: "Growth Studio" }).count()) >= 1, `${seller.page.url().replace(BASE, "")} | ${hubBody.slice(0, 260)} | dbStatus=${(await stack.pg.sql.query<{ status: string }>("select status from vendors where name = 'Maya Handlooms'"))[0].status}`);
     await seller.page.goto(BASE + "/seller/growth"); await seller.page.getByRole("heading", { name: "New campaign" }).waitFor();
     await seller.page.fill("input[name=name]", "Winter Handlooms");
     const boxes = seller.page.locator("input[name=products]"); await boxes.nth(0).check(); await boxes.nth(1).check();
@@ -142,11 +142,11 @@ async function main() {
     const rp2 = await newUser(); await signIn(rp2.page, "ravi@example.com", "correct-horse-1"); ok("the old password no longer works", /do not match/.test(await body(rp2.page)));
     await cust.page.goto(BASE + "/account/orders"); ok("a password reset ends the account's other sessions everywhere (the customer's first browser is signed out)", /\/login/.test(cust.page.url()));
     await s2.page.goto(BASE + "/"); await s2.page.getByRole("button", { name: "Sign out" }).click(); await s2.page.getByRole("link", { name: "Sign in" }).waitFor();
-    await s2.page.goto(BASE + "/seller/hub"); ok("after signing out, private pages ask for sign-in again", /\/login/.test(s2.page.url()));
+    await s2.page.goto(BASE + "/seller"); ok("after signing out, private pages ask for sign-in again", /\/login/.test(s2.page.url()));
     await adminU.page.goto(BASE + "/admin/shops"); await adminU.page.locator("li", { hasText: "Maya Handlooms" }).getByRole("button", { name: "Suspend" }).click(); await adminU.page.waitForURL(/msg=/);
     await seller.page.goto(BASE + "/seller/growth"); ok("a suspended shop loses Growth Studio at once", /Choose an active shop|not available/i.test(await body(seller.page)));
     await anon.page.goto(BASE + page1!); ok("a suspended shop's public page disappears", /could not be found|404/i.test(await body(anon.page)));
-    await seller.page.setViewportSize({ width: 390, height: 844 }); await seller.page.goto(BASE + "/seller/hub");
+    await seller.page.setViewportSize({ width: 390, height: 844 }); await seller.page.goto(BASE + "/seller");
     ok("the shop page has no horizontal scroll at phone width", (await seller.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1);
     await seller.page.screenshot({ path: `${SHOTS}/4-seller-hub-suspended-phone.png`, fullPage: true });
     /* ---- a production server with NO auth configured denies privileged areas even with forged demo cookies ---- */

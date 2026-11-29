@@ -8,23 +8,25 @@ import { updateSession } from "@/lib/supabase/proxy";
  * Unconfigured production: every privileged area is denied.
  */
 const PRIVATE = /^\/(seller|admin|account|checkout|pay)(\/|$)/;
-const MEMORY_PAGES = /^\/(seller\/(earnings|ads|onboarding)|admin(?!\/(shops|products))|compare|wishlist)(\/|$)/;
+const MEMORY_PAGES = /^\/(admin(?!\/(shops|products|reels))|compare|wishlist)(\/|$)/;
 const MEMORY_API = /^\/api\/(claim|mcp|assistant|copilot|listing|reset)(\/|$)/;
 
 export async function proxy(req: NextRequest) {
   const mode = authMode();
-  if (mode === "demo") return NextResponse.next();
   const path = req.nextUrl.pathname;
-  const rewrite = (to: string) => NextResponse.rewrite(new URL(to, req.url));
+  // The root layout picks the shell (shop, seller workspace, admin centre) from the path.
+  req.headers.set("x-pathname", path);
+  if (mode === "demo") return NextResponse.next({ request: req });
+  const rewrite = (to: string) => NextResponse.rewrite(new URL(to, req.url), { request: req });
   if (mode === "unconfigured") {
     if (PRIVATE.test(path) || /^\/api\/(checkout|payments|claim|role)/.test(path)) return path.startsWith("/api/") ? NextResponse.json({ error: "Authentication is not configured" }, { status: 503 }) : rewrite("/auth-not-configured");
-    return NextResponse.next();
+    return NextResponse.next({ request: req });
   }
   const { response, claims } = await updateSession(req);
   const signIn = () => { const u = new URL("/login", req.url); u.searchParams.set("next", path + req.nextUrl.search); return NextResponse.redirect(u); };
   if (PRIVATE.test(path) && !claims) return signIn();
   if (path === "/orders" || path.startsWith("/orders/")) { const u = req.nextUrl.clone(); u.pathname = "/account" + path; return NextResponse.redirect(u); } // order history lives under /account for real accounts
-  if (path === "/seller") return rewrite("/seller/hub");
+  if (path === "/seller/hub") { const u = req.nextUrl.clone(); u.pathname = "/seller"; return NextResponse.redirect(u); } // one seller overview, one place
   if (path === "/admin") return rewrite("/admin/shops");
   if (MEMORY_API.test(path)) return NextResponse.json({ error: "This feature is being moved to the database and is disabled for real accounts for now" }, { status: 503 });
   if (MEMORY_PAGES.test(path)) return rewrite("/migrating");

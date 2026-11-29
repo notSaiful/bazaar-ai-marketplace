@@ -13,7 +13,7 @@ export const MAX_POSTER_BYTES = 300 * 1024;
 export const MAX_CAPTION = 150;
 
 export type VideoCheck =
-  | { ok: true; mime: VideoMime; durationSec: number }
+  | { ok: true; mime: VideoMime; durationSec: number; width?: number; height?: number }
   | { ok: false; code: "type" | "unreadable" | "no_video" | "too_short" | "too_long" | "too_big" | "empty" };
 
 const u32 = (b: Uint8Array, o: number) => ((b[o] << 24) >>> 0) + (b[o + 1] << 16) + (b[o + 2] << 8) + b[o + 3];
@@ -65,18 +65,31 @@ export function checkVideo(buf: Uint8Array, declared: string): VideoCheck {
   }
   if (!timescale || !Number.isFinite(duration)) return { ok: false, code: "unreadable" };
   // A real video needs at least one track whose handler is "vide".
-  let hasVideo = false;
+  let hasVideo = false, width: number | undefined, height: number | undefined;
   for (const [type, s, e] of boxes(buf, moov[1], moov[2])) {
     if (type !== "trak") continue;
     const mdia = child(buf, s, e, "mdia");
     const hdlr = mdia && child(buf, mdia[1], mdia[2], "hdlr");
-    if (hdlr && hdlr[1] + 12 <= hdlr[2] && fourcc(buf, hdlr[1] + 8) === "vide") hasVideo = true;
+    if (hdlr && hdlr[1] + 12 <= hdlr[2] && fourcc(buf, hdlr[1] + 8) === "vide") {
+      hasVideo = true;
+      // Display size from the track header (16.16 fixed point). A 90 or 270 degree rotation matrix swaps the axes (phones record rotated).
+      const tkhd = child(buf, s, e, "tkhd");
+      if (tkhd) {
+        const t = tkhd[1], v1 = buf[t] === 1, m = t + (v1 ? 52 : 40), w = t + (v1 ? 88 : 76);
+        if (w + 8 <= tkhd[2]) {
+          let tw = Math.round(u32(buf, w) / 65536), th = Math.round(u32(buf, w + 4) / 65536);
+          const a = u32(buf, m), d = u32(buf, m + 16);
+          if (a === 0 && d === 0) [tw, th] = [th, tw];
+          if (tw > 0 && th > 0) { width = tw; height = th; }
+        }
+      }
+    }
   }
   if (!hasVideo) return { ok: false, code: "no_video" };
   const durationSec = Math.round((duration / timescale) * 10) / 10;
   if (durationSec < MIN_VIDEO_SECONDS) return { ok: false, code: "too_short" };
   if (durationSec > MAX_VIDEO_SECONDS) return { ok: false, code: "too_long" };
-  return { ok: true, mime, durationSec };
+  return { ok: true, mime, durationSec, width, height };
 }
 
 /** Poster frame captured in the browser. Only JPEG/WebP/PNG, checked by magic bytes. */

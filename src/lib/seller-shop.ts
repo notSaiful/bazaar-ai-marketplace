@@ -14,7 +14,7 @@ export async function getShopCtx(next: string): Promise<ShopCtx> {
   const a = await getAuth(); const pool = getPool();
   if (!a.user || !a.claims || !pool) redirect(`/login?next=${encodeURIComponent(next)}`);
   const shops = await myShops(pool, a.claims);
-  if (!shops.length) redirect("/seller/hub");
+  if (!shops.length) redirect("/seller/onboarding");
   const want = (await cookies()).get(SHOP_COOKIE)?.value;
   const shop = shops.find((s) => s.id === want) ?? shops[0];
   return { pool, claims: a.claims, shops, shop, canEdit: shop.role === "owner" || shop.role === "manager" };
