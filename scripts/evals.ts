@@ -231,8 +231,9 @@ const golden: [string, string[]][] = [
   const claimTok = new URL(gd!.pay_url).searchParams.get("c")!;
   const tampered = claimTok.slice(0, 20) + (claimTok[20] === "a" ? "b" : "a") + claimTok.slice(21);
   check(g, "tampered claim token is rejected", "error" in claimCheckout(tampered));
-  const cl = claimCheckout(claimTok);
+  const cl = claimCheckout(claimTok, "cust_claimer");
   check(g, "opening the pay link claims the checkout in the human's session (stock reserved)", "groupId" in cl && cl.groupId === gd!.order_group_id && S.db().groups.some((x) => x.id === gd!.order_group_id && x.status === "pending_payment"));
+  check(g, "the human who opens the pay link owns the order; nobody else can open it", !!buyerGroupView(gd!.order_group_id, { customerId: "cust_claimer", role: "customer" }) && buyerGroupView(gd!.order_group_id, { customerId: "cust_other", role: "customer" }) === null);
   check(g, "claiming twice is idempotent", "groupId" in claimCheckout(claimTok) && S.db().groups.filter((x) => x.id === gd!.order_group_id).length === 1);
   emitMockEvent("payment.captured", gd!.order_group_id, "pay_mock_" + gd!.order_group_id.slice(4));
   const st1 = callTool("get_order_status", { order_group_id: gd!.order_group_id, cart_token: cd!.cart_token }, "http://x");

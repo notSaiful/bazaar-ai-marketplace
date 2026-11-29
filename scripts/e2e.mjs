@@ -43,10 +43,14 @@ ok("pay page opens on a different instance", (await text()).includes("Pay ₹"))
 await page.getByRole("button", { name: /^Pay ₹/ }).click();
 await page.waitForURL(/\/orders\/grp_.*paid=1/);
 let t = await text();
-ok("order confirmation with commission split", /seller gets/.test(t) && /platform fee/.test(t) && /Paid ₹/.test(t));
+ok("order confirmation shows the buyer their items and total, and no commission or payout", /Paid ₹/.test(t) && !/seller gets|platform fee|commission|payout/i.test(t));
 await page.goto(B + "/orders/" + gid);
 t = await text();
-ok("order still paid on the other instance", /Paid|placed|accepted/i.test(t) && /seller gets/.test(t));
+ok("order still paid on the other instance, still without any seller financials", /Paid|placed|accepted/i.test(t) && !/seller gets|platform fee|commission|payout/i.test(t));
+const stranger = await (await browser.newContext()).newPage();
+const strangerRes = await stranger.goto(B + "/orders/" + gid);
+ok("another visitor cannot open someone else's order (404)", strangerRes?.status() === 404, String(strangerRes?.status()));
+await stranger.context().close();
 await page.goto(A + "/orders");
 ok("order list shows the new order", (await page.locator("a[href^='/orders/grp_']").count()) >= 5);
 
@@ -57,6 +61,7 @@ const card = page.locator("li", { hasText: "Brass Diya Set of 6" }).filter({ has
 await card.getByRole("button", { name: "Accept" }).click();
 await page.waitForURL(/msg=/);
 ok("seller Accept succeeds (no 'Order not found')", !(await text()).includes("Order not found") && /Order marked accepted/.test(await text()));
+ok("the seller still sees the fee split on their own orders", /platform fee/i.test(await text()));
 await page.goto(A + "/seller/orders");
 await page.locator("li", { hasText: "Brass Diya Set of 6" }).filter({ has: page.getByRole("button", { name: "Mark packed" }) }).first().getByRole("button", { name: "Mark packed" }).click();
 await page.waitForURL(/msg=/);
@@ -449,7 +454,11 @@ await hp.goto(co.pay_url.replace(A, B));
 ok("human opens the agent pay link (no 404) and sees Pay", (await hp.locator("body").innerText()).includes("Pay ₹"), hp.url());
 await hp.getByRole("button", { name: /^Pay ₹/ }).click();
 await hp.waitForURL(/paid=1/);
-ok("human pays the agent order → confirmation with split", /seller gets/.test(await hp.locator("body").innerText()));
+{
+  const body = await hp.locator("body").innerText();
+  const leak = /seller gets|platform fee|commission|payout/i.exec(body)?.[0];
+  ok("human pays the agent order → confirmation, with no seller financials", /Paid ₹/.test(body) && !leak, `url=${hp.url().replace(B, "")} leak=${leak ?? "none"} paidBanner=${/Paid ₹/.test(body)} head=${body.replace(/\s+/g, " ").slice(0, 160)}`);
+}
 const st = JSON.parse(await rpc(B, "get_order_status", { order_group_id: co.order_group_id, cart_token: cart.cart_token }));
 ok("agent status flips to paid (same instance that took payment)", st.payment_status === "paid", JSON.stringify(st).slice(0, 80));
 const stBad = JSON.parse(await rpc(B, "get_order_status", { order_group_id: co.order_group_id, cart_token: "x" }));

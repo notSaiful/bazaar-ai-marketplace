@@ -17,11 +17,12 @@ const cartIdOf = (token: string) => hid("cart", token);
 export const agentGroupId = (cartId: string) => hid("grp", "agent", cartId);
 
 /** A human opened the pay link: materialise the agent's checkout in THEIR session (stock reserved, 10 min window). */
-export function claimCheckout(claim: string): { groupId: string } | { error: string } {
+/** `customerId` is the human claiming the link: they become the owner of the order (and the only buyer who can open it). */
+export function claimCheckout(claim: string, customerId?: string): { groupId: string } | { error: string } {
   const c = verifyToken<ChkTok>(claim);
   if (!c || c.k !== "chk" || c.id !== agentGroupId(c.cid)) return { error: "Invalid or tampered payment link" };
   if (db().groups.some((g) => g.id === c.id)) return { groupId: c.id };
-  const r = createCheckout({ id: c.id, customerId: `agent_${c.cid}`, customerName: c.b.name, phone: c.b.phone, address: c.b.address, city: c.b.city, pincode: c.b.pincode, lines: c.l.map(([productId, qty]) => ({ productId, qty })), source: "agent" }, new Date(c.at).toISOString());
+  const r = createCheckout({ id: c.id, customerId: customerId ?? `agent_${c.cid}`, customerName: c.b.name, phone: c.b.phone, address: c.b.address, city: c.b.city, pincode: c.b.pincode, lines: c.l.map(([productId, qty]) => ({ productId, qty })), source: "agent" }, new Date(c.at).toISOString());
   return "error" in r ? { error: r.error } : { groupId: c.id };
 }
 export const TOOLS = [
