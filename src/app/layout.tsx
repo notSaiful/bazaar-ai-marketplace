@@ -12,7 +12,6 @@ import { getSession } from "@/lib/session";
 import { LangToggle } from "@/components/lang-toggle";
 import { RevealObserver } from "@/components/reveal";
 import { authMode } from "@/lib/auth/config";
-import { LiveClock } from "@/components/live-clock";
 import { SideNav } from "@/components/side-nav";
 import { sideNavData } from "@/lib/nav";
 import { workspaceKind } from "@/lib/workspace";
@@ -20,8 +19,9 @@ import { getAuth } from "@/lib/auth/session";
 import { getWishlistIds } from "@/lib/wishlist";
 import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
-import { CompareTray } from "@/components/compare";
-import { GuidedTour, TourStartButton } from "@/components/guided-tour";
+import { DeferredClock, DeferredOffline, DeferredShopUI } from "@/components/deferred-ui";
+import { TourStartButton } from "@/components/tour-start-button";
+import { InstallAppButton } from "@/components/app-install";
 import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
 import { clientMessages, t } from "@/lib/i18n";
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
-const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}document.documentElement.classList.add('js-reveal');setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
+const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}document.documentElement.classList.add('js-reveal');addEventListener('unhandledrejection',function(e){var m=e.reason&&e.reason.message;if(m&&/Transition was aborted/.test(m))e.preventDefault()});setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
@@ -74,30 +74,32 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   </div>
                   <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2.5 text-sm">
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("nav.shop", s.lang)}</p>
-                    <Link className="hover:text-pop" href="/search">{t("nav.allProducts", s.lang)}</Link>
-                    <Link className="hover:text-pop" href="/#collections">{s.lang === "hi" ? "संग्रह" : "Collections"}</Link>
-                    <Link className="hover:text-pop" href="/#makers">{s.lang === "hi" ? "कारीगर" : "Makers"}</Link>
-                    <Link className="hover:text-pop" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
-                    <Link className="hover:text-pop" href="/orders">{t("nav.orders", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/search">{t("nav.allProducts", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/#collections">{s.lang === "hi" ? "संग्रह" : "Collections"}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/#makers">{s.lang === "hi" ? "कारीगर" : "Makers"}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/gifts">{t("browse.gift.title", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/wishlist">{t("nav.wishlist", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/orders">{t("nav.orders", s.lang)}</Link>
                   </nav>
                   <nav aria-label={s.lang === "hi" ? "बेचें" : "Sell"} className="flex flex-col gap-2.5 text-sm">
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{s.lang === "hi" ? "बेचें" : "Sell"}</p>
-                    <Link className="font-semibold hover:text-pop" href="/sell">{t("nav.sellOnBazaar", s.lang)}</Link>
-                    <Link className="hover:text-pop" href="/seller">{t("seller.nav.portal", s.lang)}</Link>
+                    <Link prefetch={false} className="font-semibold hover:text-pop" href="/sell">{t("nav.sellOnBazaar", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/seller">{t("seller.nav.portal", s.lang)}</Link>
                   </nav>
                   <nav aria-label={t("nav.resources", s.lang)} className="flex flex-col gap-2.5 text-sm">
                     <p className="mb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("nav.resources", s.lang)}</p>
-                    {process.env.PREVIEW_BANNER === "1" && <Link className="hover:text-pop" href="/preview">{s.lang === "hi" ? "प्रीव्यू गाइड" : "Preview guide"}</Link>}
-                    <a className="hover:text-pop" href="/credits">{t("nav.photoCredits", s.lang)}</a>
+                    {process.env.PREVIEW_BANNER === "1" && <Link prefetch={false} className="hover:text-pop" href="/preview">{s.lang === "hi" ? "प्रीव्यू गाइड" : "Preview guide"}</Link>}
+                    <Link prefetch={false} className="hover:text-pop" href="/credits">{t("nav.photoCredits", s.lang)}</Link>
                     <a className="hover:text-pop" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
-                    <Link className="hover:text-pop" href="/account">{t("nav.account", s.lang)}</Link>
+                    <Link prefetch={false} className="hover:text-pop" href="/account">{t("nav.account", s.lang)}</Link>
                     {shop && <TourStartButton />}
+                    {shop && <div className="h-5"><InstallAppButton /></div>}
                   </nav>
                 </div>
                 <div className="border-t border-line">
                   <div className={`mx-auto flex w-full flex-wrap items-center justify-between gap-3 ${shop ? "max-w-7xl" : "max-w-6xl"} px-4 py-4 text-xs text-muted sm:px-8`}>
                     <span>© Bazaar. {s.lang === "hi" ? "हाथ से बनी चीज़ें, एक चेकआउट।" : "Handmade goods, one checkout."}</span>
-                    <span className="flex items-center gap-4"><LangToggle lang={s.lang} /><LiveClock /></span>
+                    <span className="flex items-center gap-4"><LangToggle lang={s.lang} /><DeferredClock /></span>
                   </div>
                 </div>
               </footer>
@@ -106,8 +108,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           {/* The assistant answers from the demo catalogue, so it is only offered in demo mode */}
           {shop && authMode() === "demo" && <AssistantBoundary><AssistantLazy aiLive={aiEnabled()} /></AssistantBoundary>}
           {shop && <BottomNav />}
-          {shop && <CompareTray />}
-          {shop && <GuidedTour />}
+          {shop && <DeferredShopUI />}
+          <DeferredOffline />
           <CartDrawer />
           <RevealObserver />
           </WishlistProvider>

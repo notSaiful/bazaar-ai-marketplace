@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState, type PointerEvent as RPointerEvent } from "react";
 import { X, ZoomIn } from "lucide-react";
 import { useT } from "./lang";
+import { useDialogFocus } from "./use-dialog-focus";
 
 const MIN = 1, MAX = 4;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
@@ -20,7 +21,8 @@ export function ZoomableImage({ src, title }: { src: string; title: string }) {
   const pinch = useRef<{ d: number; s: number } | null>(null);
   const drag = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
   const lastTap = useRef(0);
-  const closeBtn = useRef<HTMLButtonElement>(null);
+  const dialog = useRef<HTMLDivElement>(null);
+  useDialogFocus(open, dialog); // focus in, Tab stays inside, focus back to the photo on close
   const opener = useRef<HTMLButtonElement>(null);
   const big = src.replace(/-(160|400)\.webp$/, "-800.webp").replace(/\.jpg$/, "-800.webp");
 
@@ -29,9 +31,7 @@ export function ZoomableImage({ src, title }: { src: string; title: string }) {
     const k = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", k);
     document.body.style.overflow = "hidden";
-    closeBtn.current?.focus();
-    const back = opener.current;
-    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; back?.focus(); };
+    return () => { document.removeEventListener("keydown", k); document.body.style.overflow = ""; };
   }, [open]);
 
   const zoomAt = (cx: number, cy: number, s: number, el: HTMLElement) => {
@@ -89,7 +89,7 @@ export function ZoomableImage({ src, title }: { src: string; title: string }) {
         <span className="absolute bottom-3 left-3 grid size-9 place-items-center rounded-full bg-surface/90 opacity-0 shadow-sm backdrop-blur transition group-hover:opacity-100 group-focus-visible:opacity-100" aria-hidden><ZoomIn className="size-4" /></span>
       </button>
       {open && (
-        <div className="fixed inset-0 z-[90] bg-black/95" role="dialog" aria-modal="true" aria-label={t("browse.zoom.label", { title })}>
+        <div ref={dialog} className="fixed inset-0 z-[90] bg-black/95" role="dialog" aria-modal="true" aria-label={t("browse.zoom.label", { title })}>
           <div
             className="absolute inset-0 touch-none select-none overflow-hidden"
             onPointerDown={down}
@@ -108,7 +108,7 @@ export function ZoomableImage({ src, title }: { src: string; title: string }) {
             />
           </div>
           <p className="pointer-events-none absolute inset-x-0 bottom-[max(1.5rem,env(safe-area-inset-bottom))] text-center text-xs text-white/70">{t("browse.zoom.hint")}</p>
-          <button ref={closeBtn} type="button" onClick={() => setOpen(false)} aria-label={t("action.close")} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"><X className="size-5" /></button>
+          <button data-autofocus type="button" onClick={() => setOpen(false)} aria-label={t("action.close")} className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] grid size-11 place-items-center rounded-full bg-white/15 text-white backdrop-blur transition hover:bg-white/25"><X className="size-5" /></button>
         </div>
       )}
     </>

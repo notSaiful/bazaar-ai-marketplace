@@ -5,6 +5,7 @@ import { SlidersHorizontal, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { btn, inputCls } from "./ui";
 import { useT } from "./lang";
+import { useDialogFocus } from "./use-dialog-focus";
 
 interface Props {
   q: string;
@@ -31,18 +32,16 @@ export function FilterDrawer({ q, category, sort, seller, min, max, sellers }: P
   const panel = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const active = [sort, seller, min || max].filter(Boolean).length;
+  useDialogFocus(open, panel); // focus in, Tab stays inside, focus back to Filters on close
 
   useEffect(() => {
     if (!open) return;
-    const prev = (document.activeElement as HTMLElement | null) ?? opener.current;
-    panel.current?.querySelector<HTMLElement>("input, select, button")?.focus();
     const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
     document.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       document.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
-      prev?.focus();
     };
   }, [open]);
 

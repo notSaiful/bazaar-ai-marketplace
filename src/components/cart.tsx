@@ -1,5 +1,6 @@
 "use client";
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
+import { useDialogFocus } from "./use-dialog-focus";
 import Link from "next/link";
 import { Bookmark, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 import { btn, makerBand, ProductArt, EmptyState, Skeleton } from "./ui";
@@ -166,7 +167,7 @@ function SavedForLater({ compact }: { compact?: boolean }) {
   const move = (id: string) => { add(id, 1, { open: false }); savedList.remove(id); };
   return (
     <section aria-labelledby="saved-title" className="space-y-2 border-t border-line pt-5">
-      <h3 id="saved-title" className="text-sm font-semibold">{t("browse.saved.title", { n: ids.length })}</h3>
+      <h2 id="saved-title" className="text-sm font-semibold">{t("browse.saved.title", { n: ids.length })}</h2>
       {!data ? <Skeleton className="h-16" /> : (
         <ul className="divide-y divide-line rounded-xl border border-line">
           {items.map((p) => (
@@ -201,6 +202,8 @@ export function CartDrawer() {
   const { open, setOpen, lines } = useCart();
   const data = usePricedCart();
   const t = useT();
+  const panel = useRef<HTMLElement>(null);
+  useDialogFocus(open, panel);
   useEffect(() => {
     if (!open) return;
     const esc = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
@@ -213,11 +216,11 @@ export function CartDrawer() {
             {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t("checkout.cart.dialog")}>
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="pop absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l-2 border-ink bg-bg shadow-2xl">
+          <aside ref={panel} className="pop absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l-2 border-ink bg-bg shadow-2xl">
             <div className="awning h-2 shrink-0" aria-hidden />
             <header className="flex items-center justify-between border-b-2 border-ink p-4">
               <h2 className="font-display text-2xl leading-none">{t("nav.cart")}</h2>
-              <button aria-label={t("checkout.cart.close")} onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full border-2 border-ink hover:bg-sun hover:text-sun-fg"><X className="size-5" /></button>
+              <button data-autofocus aria-label={t("checkout.cart.close")} onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full border-2 border-ink hover:bg-sun hover:text-sun-fg"><X className="size-5" /></button>
             </header>
             <div className="flex-1 overflow-y-auto p-4"><CartLines compact /></div>
             {lines.length > 0 && data && data.groups.length > 0 && (

@@ -14,6 +14,7 @@ import { RecentlyViewed } from "@/components/recently-viewed";
 import { DeferredArt } from "@/components/deferred-art";
 import { ProductArt, btn } from "@/components/ui";
 import type { Product } from "@/lib/types";
+import { GIFT_OCCASIONS } from "@/lib/suggest";
 
 const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 /** Hand-picked for the demo catalogue: the strongest photographs, in the order that tells the story. Real catalogues fall back to the best-rated products that have a photo. */
@@ -132,6 +133,18 @@ export default async function Home() {
         <div className="grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 lg:grid-cols-4">
           {bestsellers.map((p, i) => <div key={p.id} {...(i >= 4 ? { "data-reveal": "", style: d((i % 4) * 80) } : {})}><ProductCard p={p} seller={shopOf(p.sellerId)} lang={L} eager={i < 2} defer={i >= 4} /></div>)}
         </div>
+      </section>
+
+      {/* Gift finder shortcuts */}
+      <section aria-labelledby="gifts">
+        <SectionHead id="gifts" title={t("browse.gift.find", s.lang)} href="/gifts" cta={t("browse.gift.seeAll", s.lang)} />
+        <nav aria-label={t("browse.gift.occasions", s.lang)} className="no-scrollbar -mx-4 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:px-0">
+          {GIFT_OCCASIONS.map((o) => (
+            <Link prefetch={false} key={o.slug} href={`/gifts?for=${o.slug}`} className="flex h-11 shrink-0 items-center gap-2 rounded-full border-2 border-ink bg-surface px-4 text-sm font-semibold transition hover:bg-sun hover:text-sun-fg">
+              <span aria-hidden>{o.emoji}</span>{t(`browse.gift.${o.slug}`, s.lang)}
+            </Link>
+          ))}
+        </nav>
       </section>
 
       <RecentlyViewed />

@@ -159,3 +159,28 @@ body:has([data-sticky-buy][aria-hidden="false"]) .compare-tray { bottom: calc(8.
 @media (min-width: 768px) {
   .compare-tray, body:has([data-sticky-buy][aria-hidden="false"]) .compare-tray { bottom: 1.25rem; }
 }
+
+/* Samples: double-tap heart */
+@keyframes heart-burst {
+  0% { transform: scale(.3); opacity: 0; }
+  15% { transform: scale(1.15); opacity: 1; }
+  30% { transform: scale(.95); }
+  45%, 75% { transform: scale(1); opacity: 1; }
+  100% { transform: translateY(-36px) scale(1.05); opacity: 0; }
+}
+.heart-burst { animation: heart-burst .9s cubic-bezier(.22,1,.36,1) forwards; }
+@media (prefers-reduced-motion: reduce) { .heart-burst { animation: fade-in .2s ease-out; } }
+
+/* Page transitions: a short crossfade of the main content on navigation (React <ViewTransition>).
+   The header stays put, clicks pass through, and reduced motion turns it off. */
+@keyframes vt-out { to { opacity: 0; } }
+@keyframes vt-in { from { opacity: 0; transform: translateY(6px); } }
+::view-transition { pointer-events: none; }
+::view-transition-old(.page) { animation: vt-out 120ms ease-in both; }
+::view-transition-new(.page) { animation: vt-in 200ms ease-out 60ms both; }
+::view-transition-group(site-header) { animation: none; z-index: 100; }
+::view-transition-old(site-header) { display: none; }
+::view-transition-new(site-header) { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}

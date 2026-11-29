@@ -1,6 +1,6 @@
 import type { Dict } from "../i18n-core";
 
-/** Recently viewed, photo zoom, quick view, recent/trending searches, compare, save for later. */
+/** Recently viewed, photo zoom, quick view, recent/trending searches, compare, save for later, delivery date, offline banner. */
 export const browse: Dict = {
   "browse.recent.title": { en: "Recently viewed", hi: "हाल ही में देखे गए" },
   "browse.recent.clear": { en: "Clear", hi: "हटाएँ" },
@@ -48,4 +48,50 @@ export const browse: Dict = {
   "browse.saved.move": { en: "Move to cart", hi: "कार्ट में डालें" },
   "browse.saved.moveLabel": { en: "Move {title} to cart", hi: "{title} को कार्ट में डालें" },
   "browse.saved.removeLabel": { en: "Remove {title} from saved items", hi: "{title} को रखे गए सामान से हटाएँ" },
+
+  // Delivery date on the product page
+  "browse.delivery.check": { en: "Check delivery date", hi: "डिलीवरी की तारीख़ देखें" },
+  "browse.delivery.pincode": { en: "Pincode", hi: "पिनकोड" },
+  "browse.delivery.go": { en: "Check", hi: "देखें" },
+  "browse.delivery.change": { en: "Change", hi: "बदलें" },
+  "browse.delivery.byTo": { en: "Delivery by {date} to {pin}", hi: "{pin} पर {date} तक डिलीवरी" },
+  "browse.delivery.no": { en: "Sorry, we don't deliver to {pin} yet", hi: "माफ़ करें, हम अभी {pin} पर डिलीवरी नहीं करते" },
+  "browse.delivery.invalid": { en: "Enter a valid 6-digit pincode", hi: "सही 6 अंकों का पिनकोड डालें" },
+
+  // Share a wishlist
+  "browse.wish.share": { en: "Share wishlist", hi: "विशलिस्ट शेयर करें" },
+  "browse.wish.shareTitle": { en: "My Bazaar wishlist", hi: "मेरी Bazaar विशलिस्ट" },
+  "browse.wish.shareText": { en: "Here's my wishlist on Bazaar", hi: "Bazaar पर यह मेरी विशलिस्ट है" },
+  "browse.wish.sharedTitle": { en: "A wishlist shared with you", hi: "आपके साथ शेयर की गई विशलिस्ट" },
+  "browse.wish.sharedSub": { en: "{n} items. Tap a heart to save any of them to your own wishlist.", hi: "{n} आइटम। किसी को अपनी विशलिस्ट में सेव करने के लिए दिल दबाएँ।" },
+  "browse.wish.sharedEmpty": { en: "This wishlist is empty", hi: "यह विशलिस्ट खाली है" },
+  "browse.wish.saveAll": { en: "Save all to my wishlist", hi: "सब मेरी विशलिस्ट में सेव करें" },
+  "browse.wish.savedAll": { en: "Saved to your wishlist", hi: "आपकी विशलिस्ट में सेव हो गया" },
+
+  // Gift finder
+  "browse.gift.title": { en: "Gift finder", hi: "गिफ़्ट खोजें" },
+  "browse.gift.sub": { en: "Pick who it's for or the occasion. Prices and stock are live.", hi: "किसके लिए या कौन-सा मौका है, चुनें। कीमत और स्टॉक लाइव हैं।" },
+  "browse.gift.find": { en: "Find a gift", hi: "तोहफ़ा ढूँढें" },
+  "browse.gift.all": { en: "All gifts", hi: "सभी गिफ़्ट" },
+  "browse.gift.seeAll": { en: "Open gift finder", hi: "गिफ़्ट खोजें खोलें" },
+  "browse.gift.count": { en: "{n} gift ideas", hi: "{n} गिफ़्ट सुझाव" },
+  "browse.gift.empty": { en: "No gift ideas here right now", hi: "अभी यहाँ कोई गिफ़्ट सुझाव नहीं" },
+  "browse.gift.occasions": { en: "Gift occasions", hi: "गिफ़्ट के मौके" },
+  "browse.gift.mom": { en: "For mom", hi: "माँ के लिए" },
+  "browse.gift.dad": { en: "For dad", hi: "पापा के लिए" },
+  "browse.gift.brother": { en: "For brother", hi: "भाई के लिए" },
+  "browse.gift.diwali": { en: "Diwali", hi: "दिवाली" },
+  "browse.gift.wedding": { en: "Wedding", hi: "शादी" },
+  "browse.gift.home": { en: "Housewarming", hi: "गृहप्रवेश" },
+  "browse.gift.under1000": { en: "Under ₹1,000", hi: "₹1,000 से कम" },
+
+  // Goes well with (product page)
+  "browse.related.title": { en: "Goes well with", hi: "इसके साथ अच्छा लगेगा" },
+
+  // Install as an app
+  "browse.install": { en: "Install the app", hi: "ऐप इंस्टॉल करें" },
+
+  // Connection
+  "browse.offline": { en: "You're offline. Some things may not load until you reconnect.", hi: "आप ऑफ़लाइन हैं। दोबारा कनेक्ट होने तक कुछ चीज़ें लोड नहीं हो सकतीं।" },
+  "browse.online": { en: "Back online", hi: "फिर से ऑनलाइन" },
 };

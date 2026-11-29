@@ -11,8 +11,8 @@ export function CategoryChips({ active, hrefFor, lang = "en" }: { active: string
       {items.map((c) => {
         const on = c.slug === active;
         return (
-          <Link key={c.slug || "all"} href={hrefFor(c.slug)} aria-current={on ? "page" : undefined}
-            className={cn("whitespace-nowrap rounded-full border px-4 py-2 text-sm transition", on ? "border-fg bg-fg font-medium text-bg" : "border-line bg-surface text-muted hover:border-fg/40 hover:text-fg")}>
+          <Link key={c.slug || "all"} href={hrefFor(c.slug)} prefetch={false} aria-current={on ? "page" : undefined}
+            className={cn("whitespace-nowrap rounded-full border-2 px-4 py-2 text-sm font-semibold transition", on ? "border-ink bg-sun text-sun-fg" : "border-line bg-surface text-fg hover:border-ink")}>
             {c.name}
           </Link>
         );

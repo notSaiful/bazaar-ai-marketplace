@@ -34,8 +34,8 @@ export interface FeedProduct { id: string; title: string; price: string; image: 
 export interface FeedReel {
   id: string; title: string; caption: string; durationSec: number; publishedAt: string;
   video: string; poster: string;
-  shop: { id: string; name: string };
-  products: FeedProduct[];
+  shop: { id: string; name: string; city?: string };
+  products: (FeedProduct & { lowStock: number; category: string; description: string; rating: number; ratingCount: number })[];
   likes: number; liked: boolean; saved: boolean;
 }
 export const mediaUrl = (mid: string) => `/api/reels/media/${mid}`;
@@ -45,8 +45,8 @@ export async function feed(pool: pg.Pool, claims: UserClaims | null, o: { before
   const limit = Math.min(Math.max(o.limit ?? 8, 1), 24);
   return withUser(pool, claims, async (c) => {
     const rows = (await c.query(
-      `select r.id, r.title, r.caption, r.duration_sec::float8 as dur, r.published_at, r.video_media_id, r.poster_media_id, v.id as shop_id, v.name as shop_name,
-              (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'price', p.price_paise::float8, 'image', p.images[1], 'stock', p.stock) order by rp.position), '[]'::jsonb)
+      `select r.id, r.title, r.caption, r.duration_sec::float8 as dur, r.published_at, r.video_media_id, r.poster_media_id, v.id as shop_id, v.name as shop_name, v.city as shop_city,
+              (select coalesce(jsonb_agg(jsonb_build_object('id', p.id, 'title', p.title, 'price', p.price_paise::float8, 'image', p.images[1], 'stock', p.stock, 'low', p.low_stock_threshold, 'category', p.category, 'description', p.description, 'rating', p.rating, 'ratingCount', p.rating_count) order by rp.position), '[]'::jsonb)
                  from reel_products rp join products p on p.id = rp.product_id and p.status = 'live' where rp.reel_id = r.id) as products
          from reels r join vendors v on v.id = r.vendor_id
         where r.status = 'published' and r.deleted_at is null and r.video_media_id is not null
@@ -64,8 +64,8 @@ export async function feed(pool: pg.Pool, claims: UserClaims | null, o: { before
     return rows.map((r) => ({
       id: r.id, title: r.title, caption: r.caption, durationSec: Number(r.dur ?? 0), publishedAt: new Date(r.published_at).toISOString(),
       video: mediaUrl(r.video_media_id), poster: r.poster_media_id ? mediaUrl(r.poster_media_id) : (r.products[0]?.image ?? ""),
-      shop: { id: r.shop_id, name: r.shop_name },
-      products: (r.products as { id: string; title: string; price: number; image: string; stock: number }[]).map((p) => ({ id: p.id, title: p.title, price: formatINR(p.price), image: p.image ?? "", stock: Number(p.stock) })),
+      shop: { id: r.shop_id, name: r.shop_name, ...(r.shop_city ? { city: r.shop_city } : {}) },
+      products: (r.products as { id: string; title: string; price: number; image: string; stock: number; low: number; category: string; description: string | null; rating: number | string | null; ratingCount: number | null }[]).map((p) => ({ id: p.id, title: p.title, price: formatINR(p.price), image: p.image ?? "", stock: Number(p.stock), lowStock: Number(p.low ?? 5), category: p.category ?? "", description: p.description ?? "", rating: Number(p.rating ?? 0), ratingCount: Number(p.ratingCount ?? 0) })),
       likes: st.get(r.id)?.likes ?? 0, liked: st.get(r.id)?.liked ?? false, saved: st.get(r.id)?.saved ?? false,
     }));
   });

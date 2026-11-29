@@ -156,6 +156,7 @@ async function main() {
     ok("no horizontal scroll on Reels at phone width", (await c.page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)) <= 1);
     await c.page.screenshot({ path: `${SHOTS}/4-reels-phone.png` });
     await c.page.getByRole("button", { name: "Like", exact: true }).click(); await c.page.getByRole("button", { name: "Liked" }).waitFor();
+    for (let i = 0; i < 30 && (await q<{ n: number }>("select count(*)::int as n from reel_likes"))[0].n < 1; i++) await new Promise((r) => setTimeout(r, 200));   // the like is sent in the background
     await c.page.reload(); await c.page.waitForLoadState("networkidle");
     ok("a like is saved for the customer and counted once", (await c.page.getByRole("button", { name: "Liked" }).count()) === 1 && (await q<{ n: number }>("select count(*)::int as n from reel_likes"))[0].n === 1);
     await c.page.getByRole("button", { name: "Save reel", exact: true }).click(); await c.page.getByRole("button", { name: "Saved" }).waitFor();

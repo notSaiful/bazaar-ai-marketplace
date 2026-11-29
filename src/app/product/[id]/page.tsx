@@ -4,11 +4,14 @@ import { StickyBuyBar } from "@/components/sticky-buy-bar";
 import { RecentlyViewed, RecordView } from "@/components/recently-viewed";
 import { ShareButton } from "@/components/share-button";
 import { CompareButton } from "@/components/compare";
+import { DeliveryCheck } from "@/components/delivery-check";
 import { notFound } from "next/navigation";
 import { getCatalogue, viewerOwns } from "@/modules/catalogue";
 import { authMode } from "@/lib/auth/config";
 import { getAuth } from "@/lib/auth/session";
 import { RealReviewForm } from "@/components/real-review-form";
+import { liveProducts as demoLive, priceCart } from "@/lib/store";
+import { goesWellWith } from "@/lib/suggest";
 import { accountName, getSession } from "@/lib/session";
 import { ReviewsSection } from "@/components/reviews";
 import { Stars } from "@/components/stars";
@@ -66,6 +69,10 @@ export default async function ProductPage({ params }: { params: P }) {
   const L = s.lang;
   const hi = L === "hi";
   const statusLabel = hi && DICT[`status.${p.status}`] ? t(`status.${p.status}`, L) : p.status;
+  const related = demo && cat.isVisible(p) ? goesWellWith(p, demoLive()) : [];
+  // Same delivery estimate the cart and checkout show (read-only pricing of this one item).
+  const etaAt = demo && p.stock > 0 ? priceCart([{ productId: p.id, qty: 1 }]).groups[0]?.etaAt : undefined;
+  const eta = etaAt ? new Date(etaAt).toLocaleDateString(hi ? "hi-IN-u-nu-latn" : "en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
   return (
     <div className="space-y-16">
     <div className="space-y-6">
@@ -105,6 +112,7 @@ export default async function ProductPage({ params }: { params: P }) {
             <ShareButton path={`/product/${p.id}`} title={hi ? p.titleHi : p.title} />
           </div>
         </>)}
+        {eta && s.role === "customer" && demo && <DeliveryCheck eta={eta} />}
         <div className="flex flex-wrap items-start justify-between gap-3">
           <p className="pt-2 text-sm text-muted">{t("shop.product.delivery", L, { city: seller.city })}</p>
           {demo && s.role === "customer" && <CompareButton item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />}
@@ -124,6 +132,12 @@ export default async function ProductPage({ params }: { params: P }) {
     </div>
     </div>
     {!(p.hasVariants && p.variants?.length && p.options?.length) && <StickyBuyBar targetId="buy-box" id={p.id} stock={p.stock} price={formatINR(p.price)} title={hi ? p.titleHi : p.title} />}
+    {related.length > 0 && (
+      <section aria-labelledby="related-title" className="space-y-4">
+        <h2 id="related-title" className="mb-5 border-b-2 border-ink pb-3 font-display text-3xl">{t("browse.related.title", L)}</h2>
+        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{related.map((q) => <ProductCard key={q.id} p={q} lang={L} defer />)}</div>
+      </section>
+    )}
     <RecordView item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />
     {[[moreFromMaker, hi ? `${seller.name} से और` : `More from ${seller.name}`], [alsoLike, hi ? "ये भी पसंद आ सकते हैं" : "You may also like"]].map(([list, title]) => (list as typeof moreFromMaker).length > 0 && (
       <section key={String(title)} aria-label={String(title)}>

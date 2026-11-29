@@ -24,11 +24,11 @@ export async function Header() {
   const real = authMode() === "supabase";
   const me = ws && real ? (await getAuth()).user : null;
   return (
-    <header className="sticky top-0 z-30 border-b-2 border-ink bg-bg/95 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b-2 border-ink bg-bg/95 backdrop-blur-xl" style={{ viewTransitionName: "site-header" }}>
       {shop && <div className="awning h-2" aria-hidden />}
       <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
         {ws && <Suspense><MobileNav d={sideNavData(s, ws, real ? { name: me?.displayName ?? me?.email ?? "Account" } : undefined)} /></Suspense>}
-        <Link href="/" aria-label="Bazaar, home" className={`flex items-center gap-2.5 ${shop ? "" : "lg:hidden"}`}>
+        <Link href="/" prefetch={false} aria-label="Bazaar, home" className={`flex items-center gap-2.5 ${shop ? "" : "lg:hidden"}`}>
           {shop && <LogoMark className="size-8" />}<span className="font-display text-[28px] leading-none">Bazaar</span>
         </Link>
         {shop && (
