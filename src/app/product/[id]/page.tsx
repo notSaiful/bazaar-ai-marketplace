@@ -17,7 +17,7 @@ import { artUrl } from "@/lib/utils";
 import { AddToCart } from "@/components/cart";
 import { VariantBuyBox } from "@/components/variant-buy-box";
 import { StockBadge } from "@/components/stock-badge";
-import { ProductArt, Breadcrumbs } from "@/components/ui";
+import { ProductArt, Breadcrumbs, makerBand } from "@/components/ui";
 import { ProductGallery } from "@/components/product-gallery";
 import { ProductCard } from "@/components/product-card";
 import { CATEGORIES } from "@/lib/catalog";
@@ -73,13 +73,13 @@ export default async function ProductPage({ params }: { params: P }) {
     <div data-fly-root className="grid grid-cols-1 gap-10 md:grid-cols-2 md:items-start">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
       {p.images && p.images.length > 1 ? (
-        <div className="md:sticky md:top-24 md:self-start"><ProductGallery images={p.images} alt={hi ? p.titleHi : p.title} title={hi ? p.titleHi : p.title} /></div>
+        <div className="field-sun rounded-xl border-2 border-ink p-3 sm:p-5 md:sticky md:top-24 md:self-start"><ProductGallery images={p.images} alt={hi ? p.titleHi : p.title} title={hi ? p.titleHi : p.title} /></div>
       ) : (
-      <figure className="md:sticky md:top-24 md:self-start">
-        <div className="relative overflow-hidden rounded-xl bg-surface2"><ZoomableImage src={artUrl(p)} title={hi ? p.titleHi : p.title} /><ProductArt src={artUrl(p)} alt={p.title} eager sizes="(min-width: 1280px) 580px, (min-width: 768px) 45vw, 100vw" className="aspect-square" /></div>
+      <figure className="field-sun rounded-xl border-2 border-ink p-3 sm:p-5 md:sticky md:top-24 md:self-start">
+        <div className="relative overflow-hidden rounded-xl border-2 border-ink bg-surface2"><ZoomableImage src={artUrl(p)} title={hi ? p.titleHi : p.title} /><ProductArt src={artUrl(p)} alt={p.title} eager sizes="(min-width: 1280px) 580px, (min-width: 768px) 45vw, 100vw" className="aspect-square" /></div>
         {credit && p.image === `/products/${p.id}.jpg` && (
-          <figcaption className="mt-2 text-xs text-muted">
-            {t("shop.product.photo", L)} <a href={credit.source} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{credit.creator || t("shop.unknown", L)}</a>, <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{licenseLabel(credit.license)}</a>. {t("shop.product.illustrative", L)}
+          <figcaption className="mt-3 text-xs">
+            {t("shop.product.photo", L)} <a href={credit.source} target="_blank" rel="noopener noreferrer" className="underline">{credit.creator || t("shop.unknown", L)}</a>, <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline">{licenseLabel(credit.license)}</a>. {t("shop.product.illustrative", L)}
           </figcaption>
         )}
       </figure>
@@ -87,8 +87,8 @@ export default async function ProductPage({ params }: { params: P }) {
       <div className="space-y-6 md:pt-4">
         {!cat.isVisible(p) && <p className="rounded-xl bg-warn/15 px-4 py-2 text-sm text-warn">{t("shop.product.preview", L, { status: statusLabel })}</p>}
         <div>
-          <Link href={`/store/${seller.id}`} className="text-sm text-muted hover:text-accent">{seller.name} · {seller.city}</Link>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
+          <Link href={`/store/${seller.id}`} className="inline-block rounded-full bg-surface2 px-3 py-1 text-sm font-semibold hover:bg-sun hover:text-sun-fg">{seller.name} · {seller.city}</Link>
+          <h1 className="mt-3 text-4xl leading-[1.05] sm:text-5xl" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
           {(hi ? p.title : p.titleHi) !== (hi ? p.titleHi : p.title) && <p className="text-muted" lang={hi ? "en" : "hi"}>{hi ? p.title : p.titleHi}</p>}
           {ratingCount > 0 && (
             <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
@@ -99,7 +99,7 @@ export default async function ProductPage({ params }: { params: P }) {
         {p.hasVariants && p.variants?.length && p.options?.length ? (
           <VariantBuyBox id={p.id} title={hi ? p.titleHi : p.title} options={p.options} variants={p.variants} threshold={p.lowStockThreshold} path={`/product/${p.id}`} />
         ) : (<>
-          <div className="flex items-center gap-4"><span className="text-3xl font-semibold tabular-nums">{formatINR(p.price)}</span><StockBadge id={p.id} initial={p.stock} threshold={p.lowStockThreshold} /></div>
+          <div className="flex items-center gap-4"><span className="tag px-3 py-1 font-display text-4xl tabular-nums">{formatINR(p.price)}</span><StockBadge id={p.id} initial={p.stock} threshold={p.lowStockThreshold} /></div>
           <div id="buy-box" className="flex gap-2">
             <AddToCart id={p.id} stock={p.stock} className="h-12 flex-1" />
             <ShareButton path={`/product/${p.id}`} title={hi ? p.titleHi : p.title} />
@@ -112,13 +112,13 @@ export default async function ProductPage({ params }: { params: P }) {
         <section className="space-y-2 border-t border-line pt-6"><p className="leading-relaxed" lang={hi ? "hi" : undefined}>{hi ? p.descriptionHi : p.description}</p>{(hi ? p.description : p.descriptionHi) !== (hi ? p.descriptionHi : p.description) && <p className="text-sm leading-relaxed text-muted" lang={hi ? "en" : "hi"}>{hi ? p.description : p.descriptionHi}</p>}</section>
         {Object.keys(p.attributes).length > 0 && (
           <section aria-label={t("shop.product.details", L)} className="border-t border-line pt-6">
-            <h2 className="mb-3 text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{t("shop.product.details", L)}</h2>
+            <h2 className="mb-3 font-display text-2xl">{t("shop.product.details", L)}</h2>
             <dl className="divide-y divide-line border-y border-line text-sm">{Object.entries(p.attributes).map(([k, v]) => <div key={k} className="grid grid-cols-[9rem_1fr] gap-4 py-2.5"><dt className="text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
           </section>)}
-        <Link href={`/store/${seller.id}`} className="group flex items-center gap-4 rounded-lg border border-line bg-surface p-4 transition hover:border-fg/30">
-          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface2 font-display text-xl">{seller.name.charAt(0)}</span>
-          <span className="min-w-0 flex-1"><span className="block text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">{hi ? "कारीगर" : "Made by"}</span><span className="block truncate font-display text-lg leading-tight">{seller.name}</span><span className="block truncate text-sm text-muted">{seller.city}{seller.tagline ? ` · ${seller.tagline}` : ""}</span></span>
-          <span className="shrink-0 text-sm font-medium transition group-hover:text-pop">{hi ? "दुकान देखें" : "Visit shop"} →</span>
+        <Link href={`/store/${seller.id}`} className={`${makerBand(seller.id)} group flex items-center gap-4 rounded-xl border-2 border-ink p-4 transition hover:brightness-110`}>
+          <span className="grid size-12 shrink-0 place-items-center rounded-full bg-surface font-display text-xl text-fg">{seller.name.charAt(0)}</span>
+          <span className="min-w-0 flex-1"><span className="block text-xs font-bold">{hi ? "कारीगर" : "Made by"}</span><span className="block truncate font-display text-xl leading-tight">{seller.name}</span><span className="block truncate text-sm">{seller.city}{seller.tagline ? ` · ${seller.tagline}` : ""}</span></span>
+          <span className="shrink-0 rounded-full bg-surface px-3 py-1.5 text-sm font-bold text-fg">{hi ? "दुकान देखें" : "Visit shop"} →</span>
         </Link>
       </div>
     </div>
@@ -127,7 +127,7 @@ export default async function ProductPage({ params }: { params: P }) {
     <RecordView item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />
     {[[moreFromMaker, hi ? `${seller.name} से और` : `More from ${seller.name}`], [alsoLike, hi ? "ये भी पसंद आ सकते हैं" : "You may also like"]].map(([list, title]) => (list as typeof moreFromMaker).length > 0 && (
       <section key={String(title)} aria-label={String(title)}>
-        <h2 className="mb-5 border-b border-line pb-3 font-display text-2xl font-medium tracking-tight">{String(title)}</h2>
+        <h2 className="mb-5 border-b-2 border-ink pb-3 font-display text-3xl">{String(title)}</h2>
         <div className="grid grid-cols-2 gap-x-4 gap-y-8 lg:grid-cols-4">{(list as typeof moreFromMaker).map((x) => <ProductCard key={x.id} p={x} seller={undefined} lang={L} defer />)}</div>
       </section>))}
     <ReviewsSection form={real ? (signedIn ? <RealReviewForm productId={p.id} /> : <p className="rounded-xl border border-line p-5 text-sm text-muted"><a href={`/login?next=/product/${p.id}`} className="text-fg underline">Sign in</a> to review products you have bought.</p>) : undefined} p={p} canReview={demo && s.role === "customer" && cat.isVisible(p)} mine={p.reviews.find((r) => r.customerId === s.customerId)} defaultName={s.role === "customer" ? accountName(s.role, s.sellerId) : ""} lang={L} />

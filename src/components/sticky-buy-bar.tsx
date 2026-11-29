@@ -12,10 +12,16 @@ export function StickyBuyBar({ targetId, id, stock, price, title, variantId, dis
   useEffect(() => {
     const el = document.getElementById(targetId);
     if (!el) return;
-    const io = new IntersectionObserver(([e]) => setShow(!e.isIntersecting && e.boundingClientRect.top < 0), { threshold: 0 });
-    io.observe(el);
-    return () => io.disconnect();
+    // An IntersectionObserver misses a jump from below the viewport to above it (anchor link, fling, restored scroll): the box never intersects, so no callback fires. Check the position on scroll instead.
+    let raf = 0;
+    const check = () => { raf = 0; setShow(el.getBoundingClientRect().bottom < 0); };
+    const onScroll = () => { if (!raf) raf = requestAnimationFrame(check); };
+    check();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); if (raf) cancelAnimationFrame(raf); };
   }, [targetId]);
+
   return (
     <div
       data-sticky-buy

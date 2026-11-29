@@ -40,10 +40,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
       {g.status !== "paid" && <p className="rounded-xl bg-warn/15 p-3 text-sm text-warn">{t("checkout.order.groupStatus", lang, { status: statusText(g.status) })}</p>}
       <p className="text-sm font-semibold"><Link href="/orders" className="text-accent underline-offset-4 hover:underline">{t("checkout.order.viewAll", lang)}</Link></p>
       <div className="grid gap-4 lg:grid-cols-2">
-        {orders.map((o, oi) => {
+        {orders.map((o) => {
           const idx = STEPS.indexOf(o.status);
           return (
-            <Ticket key={o.id} index={oi} title={o.sellerName} sub={t("checkout.order.fromCity", lang, { city: o.sellerCity })} right={<StatusPill status={o.status} lang={lang} />}>
+            <Ticket key={o.id} maker={o.sellerName} title={o.sellerName} sub={t("checkout.order.fromCity", lang, { city: o.sellerCity })} right={<StatusPill status={o.status} lang={lang} />}>
               <ul className="space-y-1.5 text-sm">{o.items.map((i) => <li key={i.productId} className="flex justify-between"><span>{i.qty}× <Link href={`/product/${i.productId}`} className="hover:underline">{(hi && i.titleHi) || i.title}</Link></span><span className="tabular-nums">{formatINR(i.lineTotal)}</span></li>)}</ul>
               {["refunded", "cancelled"].includes(o.status) ? (
                 <p className="text-sm text-bad">{o.tracking[o.tracking.length - 1]?.note}</p>

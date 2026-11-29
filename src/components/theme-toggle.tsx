@@ -10,7 +10,7 @@ export function ThemeToggle() {
   return (
     <button
       aria-label={t("theme.toggle")}
-      className="grid size-9 place-items-center rounded-lg border border-line bg-surface transition hover:bg-surface2"
+      className="grid size-10 place-items-center rounded-full border-2 border-ink bg-surface transition hover:bg-sun hover:text-sun-fg"
       onClick={() => writeThemePref(dark ? "light" : "dark")}
     >
       {dark ? <Sun className="size-5" /> : <Moon className="size-5" />}

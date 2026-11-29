@@ -2,7 +2,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, useSyncExternalStore, type MouseEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { Bookmark, Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
-import { btn, ProductArt, EmptyState, Skeleton } from "./ui";
+import { btn, makerBand, ProductArt, EmptyState, Skeleton } from "./ui";
 import { formatINR } from "@/lib/money";
 import { artUrl, cn } from "@/lib/utils";
 import type { CartLine } from "@/lib/types";
@@ -90,9 +90,6 @@ function usePriced(lines: CartLine[]) {
   return empty ? EMPTY_PRICED : data;
 }
 
-/** Each maker is a stall with its own colour band. Fixed fills so contrast is the same in both themes. */
-const STALL = ["field-peacock", "field-sun", "field-gulabi", "field-ink"];
-
 export function CartLines({ compact = false }: { compact?: boolean }) {
   const { setQty, remove, lines } = useCart();
   const data = usePricedCart();
@@ -110,9 +107,9 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-5">
       {data.issues.map((i) => <p key={i} className="rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">{i}</p>)}
-      {data.groups.map((g, gi) => (
+      {data.groups.map((g) => (
         <section key={g.seller.id} aria-label={t("checkout.cart.itemsFrom", { name: g.seller.name })} className="overflow-hidden rounded-xl border-2 border-ink">
-          <header className={cn("flex flex-wrap items-center justify-between gap-x-3 px-3.5 py-2.5 text-sm", STALL[gi % STALL.length])}>
+          <header className={cn("flex flex-wrap items-center justify-between gap-x-3 px-3.5 py-2.5 text-sm", makerBand(g.seller.id))}>
             <span className="font-display text-lg leading-tight">{g.seller.name} <span className="font-sans text-sm">· {g.seller.city}</span></span>
             <span className="text-xs font-semibold">{t("checkout.cart.arrives", { eta: lang === "hi" && g.etaAt ? ETA_HI.format(new Date(g.etaAt)) : g.eta })}</span>
           </header>

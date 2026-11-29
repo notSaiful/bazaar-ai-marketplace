@@ -35,8 +35,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
       {data.g.status === "pending_payment" && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><span className="text-muted">Payment is pending; the items are held for you for a few minutes.</span>
           <span className="flex gap-2"><a href={`/pay/${id}`} className={btn("primary", "sm")}>Pay now</a><form action={cancelCheckoutAction}><input type="hidden" name="group" value={id} /><button className={btn("outline", "sm")}>Cancel checkout</button></form></span></Card>)}
-      <div className="grid gap-4 lg:grid-cols-2">{data.orders.map((o, oi) => (
-        <Ticket key={o.id} index={oi} title={o.shop} right={<StatusPill status={o.status} />}>
+      <div className="grid gap-4 lg:grid-cols-2">{data.orders.map((o) => (
+        <Ticket key={o.id} maker={o.shop} title={o.shop} right={<StatusPill status={o.status} />}>
           {STEPS.includes(o.status) && <OrderProgress label={`Delivery route for ${o.shop}`} current={STEPS.indexOf(o.status)} steps={STEPS.map((k) => ({ key: k, label: k }))} />}
           <ul className="space-y-1 text-sm">{data.items.filter((i) => i.order_id === o.id).map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty} × {i.title}</span><span className="tabular-nums">{formatINR(i.line)}</span></li>)}</ul>
           {data.ships.filter((x) => x.order_id === o.id).map((x) => (

@@ -14,6 +14,8 @@ export function BottomNav() {
   const t = useT();
   const dark = path === "/samples";
   const tab = "relative flex flex-1 flex-col items-center justify-center gap-1 py-2 text-[11px] transition-colors";
+  // Checkout and payment are single-purpose: no global tab bar to cover the form or lure the buyer away.
+  if (path === "/checkout" || path.startsWith("/pay/")) return null;
   const on = (href: string) => (href === "/" ? path === "/" : path === href || path.startsWith(href + "/"));
   const links = [
     { href: "/", label: t("nav.home"), icon: Home },

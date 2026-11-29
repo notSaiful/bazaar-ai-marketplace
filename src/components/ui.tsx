@@ -163,11 +163,18 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
 /** Maker colour bands, in order. Fixed fills (see .field-*), so contrast holds in both themes. */
 export const STALL_BANDS = ["field-peacock", "field-sun", "field-gulabi", "field-ink"] as const;
 
+/** A maker keeps one colour everywhere (cart, order tickets, product page), derived from a stable key, so "one cart, many makers" reads at a glance. */
+export function makerBand(key: string) {
+  let h = 0;
+  for (const ch of key) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return STALL_BANDS[h % STALL_BANDS.length];
+}
+
 /** A customer-facing "ticket": a 2px ink frame with a coloured stall band on top. Use `index` to cycle the band colour. */
-export function Ticket({ index = 0, title, sub, right, children, className }: { index?: number; title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
+export function Ticket({ index = 0, maker, title, sub, right, children, className }: { index?: number; maker?: string; title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
   return (
     <div className={cn("overflow-hidden rounded-xl border-2 border-ink bg-surface", className)}>
-      <div className={cn("flex items-center justify-between gap-3 px-5 py-3", STALL_BANDS[index % STALL_BANDS.length])}>
+      <div className={cn("flex items-center justify-between gap-3 px-5 py-3", (maker ? makerBand(maker) : STALL_BANDS[index % STALL_BANDS.length]))}>
         <div className="min-w-0"><div className="font-display text-xl leading-tight">{title}</div>{sub && <div className="text-xs font-semibold">{sub}</div>}</div>
         {right && <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-fg">{right}</span>}
       </div>
