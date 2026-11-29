@@ -27,6 +27,10 @@ create table vendors (
   created_at timestamptz not null default now()
 );
 
+-- array_to_string is only STABLE, so generated columns need an IMMUTABLE wrapper.
+create or replace function tags_to_text(text[]) returns text language sql immutable parallel safe
+  set search_path = pg_catalog as $$ select array_to_string($1, ' ') $$;
+
 create table products (
   id uuid primary key default gen_random_uuid(),
   vendor_id uuid not null references vendors on delete cascade,
@@ -45,7 +49,7 @@ create table products (
   ai_generated boolean not null default false,
   fts tsvector generated always as (
     setweight(to_tsvector('simple', coalesce(title,'') || ' ' || coalesce(title_hi,'')), 'A') ||
-    setweight(to_tsvector('simple', array_to_string(tags,' ')), 'B') ||
+    setweight(to_tsvector('simple', tags_to_text(tags)), 'B') ||
     setweight(to_tsvector('simple', coalesce(description,'') || ' ' || coalesce(description_hi,'')), 'C')) stored,
   embedding vector(1536),               -- refreshed on publish/edit by the embedding pipeline
   created_at timestamptz not null default now(),

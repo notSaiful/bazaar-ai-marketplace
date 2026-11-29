@@ -3,7 +3,7 @@ import { z } from "zod";
 import { createCheckout, db } from "@/lib/store";
 import { createRazorpayOrder } from "@/lib/razorpay";
 import { getSession } from "@/lib/session";
-import { persistState } from "@/lib/persist";
+import { beginMutation, persistState } from "@/lib/persist";
 
 export const dynamic = "force-dynamic";
 const Body = z.object({
@@ -16,6 +16,7 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  await beginMutation();
   const s = await getSession();
   const p = Body.safeParse(await req.json().catch(() => null));
   if (!p.success) return NextResponse.json({ error: "Please fill in all fields correctly." }, { status: 400 });

@@ -45,14 +45,18 @@ interface DB {
  * State model: every visitor's DB = deterministic seed + replay of their mutation log (see state.ts).
  * `holder()` resolves the current request's state (or a global one outside a request, e.g. evals).
  */
-interface Holder {
+export interface Holder {
   db: DB;
   log: LogEntry[];
   depth: number; // >0 while seeding/replaying/inside a logged call: nested calls are not logged
   clockAt: number | null; // virtual clock so replay is deterministic
   dirty: boolean;
+  base: number; // shared mode: log entries before this index are already in Supabase
+  reset?: boolean; // shared mode: a reset is pending and must clear the shared log
 }
-const G = globalThis as unknown as { __bzSeed?: string; __bzGlobal?: Holder; __bzRate?: Map<string, number[]>; __bzAgent?: Record<string, { paidAt: string; total: number }> };
+/** Shared mode (Supabase configured): one instance-wide state that every request forks from. See shared.ts. */
+export interface SharedCache { h: Holder; lastId: number; kick: () => void }
+const G = globalThis as unknown as { __bzShared?: SharedCache; __bzSeed?: string; __bzGlobal?: Holder; __bzRate?: Map<string, number[]>; __bzAgent?: Record<string, { paidAt: string; total: number }> };
 const REQ = new WeakMap<object, Holder>();
 let override: Holder | null = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -68,7 +72,7 @@ function emptyDB(): DB {
 
 function seededDB(): DB {
   if (!G.__bzSeed) {
-    const h: Holder = { db: emptyDB(), log: [], depth: 1, clockAt: null, dirty: false };
+    const h: Holder = { db: emptyDB(), log: [], depth: 1, clockAt: null, dirty: false, base: 0 };
     const prev = override;
     override = h;
     try { seedOrders(h.db); } finally { override = prev; }
@@ -78,25 +82,41 @@ function seededDB(): DB {
   return { ...o, processedPayments: new Set(o.processedPayments) };
 }
 
-function buildHolder(log: LogEntry[]): Holder {
-  const h: Holder = { db: seededDB(), log: [], depth: 1, clockAt: null, dirty: false };
+/** Replays entries onto h (deterministically, at each entry's own time). Returns the entries that no longer apply. */
+export function applyEntries(h: Holder, entries: LogEntry[]): LogEntry[] {
+  const rejected: LogEntry[] = [];
   const prev = override;
+  const prevDepth = h.depth;
   override = h; // replay entries resolve their state through this holder
+  h.depth = 1;
   try {
-    for (const [name, args, at] of log) {
+    for (const [name, args, at] of entries) {
       try {
         h.clockAt = at;
         const r = FN[name]?.(...args);
-        if (r && typeof r === "object" && "error" in r) continue; // skip entries that no longer apply
+        if (!FN[name] || (r && typeof r === "object" && "error" in r)) { rejected.push([name, args, at]); continue; } // skip entries that no longer apply
         h.log.push([name, args, at]);
-      } catch { /* skip a bad entry rather than losing the session */ }
+      } catch { rejected.push([name, args, at]); /* skip a bad entry rather than losing the session */ }
     }
   } finally {
     h.clockAt = null;
-    h.depth = 0;
+    h.depth = prevDepth;
     override = prev;
   }
+  return rejected;
+}
+
+function buildHolder(log: LogEntry[]): Holder {
+  const h: Holder = { db: seededDB(), log: [], depth: 0, clockAt: null, dirty: false, base: 0 };
+  applyEntries(h, log);
   return h;
+}
+
+/** A fresh holder at the seed (shared mode starts here before loading the Supabase log). */
+export const seedHolder = () => buildHolder([]);
+/** An independent copy of a holder whose existing log counts as already persisted. */
+export function forkHolder(src: Holder): Holder {
+  return { db: structuredClone(src.db), log: src.log.slice(), depth: 0, clockAt: null, dirty: false, base: src.log.length };
 }
 
 export function holder(): Holder {
@@ -105,7 +125,11 @@ export function holder(): Holder {
   if (!rs) return (G.__bzGlobal ??= buildHolder([]));
   let h = REQ.get(rs);
   if (!h) {
-    h = buildHolder(decodeLog((n) => rs.cookies.get(n)?.value));
+    const shared = G.__bzShared;
+    if (shared) {
+      h = forkHolder(shared.h); // every visitor sees the same marketplace
+      shared.kick(); // refresh in the background for the next request
+    } else h = buildHolder(decodeLog((n) => rs.cookies.get(n)?.value));
     REQ.set(rs, h);
   }
   return h;
@@ -124,6 +148,11 @@ export function withLog<T>(log: LogEntry[], fn: () => T): T {
   try { return fn(); } finally { override = prev; }
 }
 export const exportLog = (): LogEntry[] => holder().log.map((e) => [e[0], e[1], e[2]] as LogEntry);
+/** Entries this request added that are not yet in the shared log. */
+export const pendingLog = (): LogEntry[] => exportLog().slice(holder().base);
+export const sharedMode = () => !!G.__bzShared;
+export const sharedCache = () => G.__bzShared;
+export const setSharedCache = (c: SharedCache | undefined) => { G.__bzShared = c; };
 export const isDirty = () => holder().dirty;
 export const markClean = () => { holder().dirty = false; };
 export const stateSnapshot = () => { const d = holder().db; return JSON.stringify({ ...d, processedPayments: [...d.processedPayments] }); };
@@ -133,6 +162,8 @@ export function resetDemo() {
   const h = holder();
   h.db = seededDB();
   h.log = [];
+  h.base = 0;
+  h.reset = true;
   h.dirty = true;
   return h.db;
 }

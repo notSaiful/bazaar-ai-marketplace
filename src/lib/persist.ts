@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import { chunkNames, encodeLog } from "./state";
-import { exportLog, isDirty, markClean } from "./store";
+import { exportLog, isDirty, markClean, sharedMode } from "./store";
+import { persistShared, syncShared } from "./shared";
 
 const base = () => ({ httpOnly: true, sameSite: "lax" as const, secure: process.env.NODE_ENV === "production", path: "/", maxAge: 60 * 60 * 24 * 7 });
 
@@ -10,6 +11,7 @@ const base = () => ({ httpOnly: true, sameSite: "lax" as const, secure: process.
  */
 export async function persistState(): Promise<void> {
   if (!isDirty()) return;
+  if (sharedMode()) return persistShared(); // Supabase: one shared marketplace instead of a per-visitor cookie
   const chunks = encodeLog(exportLog());
   if (chunks === null) throw new Error("Your demo session is full. Open Admin and choose “Reset demo data”.");
   const jar = await cookies();
@@ -23,9 +25,15 @@ export async function persistState(): Promise<void> {
 
 /** Runs a mutating handler and persists state afterwards (also when it redirects). */
 export async function withState<T>(fn: () => Promise<T> | T): Promise<T> {
+  await beginMutation();
   try {
     return await fn();
   } finally {
     await persistState();
   }
+}
+
+/** Call at the start of a mutating request so it works on the latest shared state (no-op without Supabase). */
+export async function beginMutation(): Promise<void> {
+  await syncShared(true);
 }

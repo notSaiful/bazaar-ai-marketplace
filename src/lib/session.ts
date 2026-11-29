@@ -1,6 +1,7 @@
 import { cookies } from "next/headers";
 import type { Role } from "./types";
 import { getSeller } from "./store";
+import { syncShared } from "./shared";
 
 export interface Session {
   role: Role;
@@ -10,6 +11,7 @@ export interface Session {
 }
 
 export async function getSession(): Promise<Session> {
+  await syncShared(); // shared mode: read the latest marketplace (no-op without Supabase)
   const c = await cookies();
   const role = (c.get("role")?.value as Role) || "customer";
   const sid = c.get("sid")?.value || "s_rangrez";
