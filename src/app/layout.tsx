@@ -40,6 +40,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={s.lang} suppressHydrationWarning>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
       <body className="min-h-dvh antialiased">
+        {process.env.PREVIEW_BANNER === "1" && (
+          <div role="note" className="bg-fg px-4 py-1.5 text-center text-xs text-bg">Preview: demo data, test mode, no real money or accounts. <a href="/preview" className="font-medium underline">What works here</a></div>
+        )}
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-[100] focus:rounded-lg focus:bg-accent focus:px-3 focus:py-2 focus:text-accent-fg">{t("a11y.skip", s.lang)}</a>
         <LangProvider lang={s.lang} msgs={clientMessages(s.lang, s.role)}>
         <CartProvider>

@@ -11,6 +11,9 @@ interface Up { name: string; preview: string; state: "uploading" | "done" | "err
 export function MediaManager({ product, media, variants, canEdit }: { product: string; media: M[]; variants: { id: string; label: string }[]; canEdit: boolean }) {
   const router = useRouter(); const [pending, start] = useTransition(); const input = useRef<HTMLInputElement>(null);
   const [ups, setUps] = useState<Up[]>([]); const [over, setOver] = useState(false); const [err, setErr] = useState("");
+  // When the saved list changes (the upload landed), finished previews are replaced by the real photos at once: no doubled tile.
+  const [seen, setSeen] = useState(media.length);
+  if (seen !== media.length) { setSeen(media.length); setUps((u) => u.filter((x) => x.state === "error")); }
 
   async function upload(files: File[]) {
     setErr("");
@@ -40,7 +43,7 @@ export function MediaManager({ product, media, variants, canEdit }: { product: s
           <li key={m.id} className="group space-y-2 rounded-xl border border-line p-2">
             <div className="relative aspect-square overflow-hidden rounded-lg bg-surface2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={`/api/media/${m.id}`} alt={m.alt || `Product photo ${i + 1}`} className="size-full object-cover" loading="lazy" />
+              <img src={`/api/product-media/${m.id}`} alt={m.alt || `Product photo ${i + 1}`} className="size-full object-cover" loading="lazy" />
               {i === 0 && <span className="absolute left-2 top-2 rounded-full bg-fg/80 px-2 py-0.5 text-[11px] font-medium text-bg">Cover</span>}
             </div>
             {canEdit && (<>

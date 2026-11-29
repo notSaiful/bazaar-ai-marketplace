@@ -75,7 +75,7 @@ export default async function ProductPage({ params }: { params: P }) {
         <div>
           <Link href={`/store/${seller.id}`} className="text-sm text-muted hover:text-accent">{seller.name} · {seller.city}</Link>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
-          <p className="text-muted" lang={hi ? "en" : "hi"}>{hi ? p.title : p.titleHi}</p>
+          {(hi ? p.title : p.titleHi) !== (hi ? p.titleHi : p.title) && <p className="text-muted" lang={hi ? "en" : "hi"}>{hi ? p.title : p.titleHi}</p>}
           {ratingCount > 0 && (
             <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
               <Stars value={p.rating} label={false} lang={L} /> <span className="font-medium text-fg">{p.rating.toFixed(1)}</span> · {tn(ratingCount, "shop.rating.one", "shop.rating.many", L)} · {tn(reviews.length, "shop.review.one", "shop.review.many", L)}
@@ -95,7 +95,7 @@ export default async function ProductPage({ params }: { params: P }) {
           <p className="pt-2 text-sm text-muted">{t("shop.product.delivery", L, { city: seller.city })}</p>
           {demo && s.role === "customer" && <CompareButton item={{ id: p.id, title: p.title, titleHi: p.titleHi, image: artUrl(p) }} />}
         </div>
-        <section className="space-y-2 border-t border-line pt-6"><p className="leading-relaxed" lang={hi ? "hi" : undefined}>{hi ? p.descriptionHi : p.description}</p><p className="text-sm leading-relaxed text-muted" lang={hi ? "en" : "hi"}>{hi ? p.description : p.descriptionHi}</p></section>
+        <section className="space-y-2 border-t border-line pt-6"><p className="leading-relaxed" lang={hi ? "hi" : undefined}>{hi ? p.descriptionHi : p.description}</p>{(hi ? p.description : p.descriptionHi) !== (hi ? p.descriptionHi : p.description) && <p className="text-sm leading-relaxed text-muted" lang={hi ? "en" : "hi"}>{hi ? p.description : p.descriptionHi}</p>}</section>
         <details className="border-t border-line pt-4 text-sm"><summary className="cursor-pointer text-muted hover:text-fg">{t("shop.product.details", L)}</summary>
           <dl className="mt-3 grid grid-cols-2 gap-3">{Object.entries(p.attributes).map(([k, v]) => <div key={k}><dt className="text-xs text-muted">{k}</dt><dd>{v}</dd></div>)}</dl>
         </details>

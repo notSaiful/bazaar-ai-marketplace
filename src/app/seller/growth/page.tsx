@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { growthContext } from "@/modules/growth/session";
+import { getCatalogue } from "@/modules/catalogue";
+import { GrowthSample } from "@/modules/growth/sample";
 import { listCampaigns } from "@/modules/growth/repo";
 import { createCampaignAction } from "./actions";
 import { Badge, Card, EmptyState, PageHeader, btn, inputCls } from "@/components/ui";
@@ -11,7 +13,11 @@ export const metadata: Metadata = { title: "Growth Studio" };
 export default async function Growth({ searchParams }: { searchParams: Promise<{ err?: string }> }) {
   const { err } = await searchParams;
   const c = await growthContext();
-  if (c.status === "no_db") return <EmptyState emoji="🗄️" title="Growth Studio needs the PostgreSQL database" hint="DATABASE_URL is not set. Run `npm run dev:db`, then start the app with the printed DATABASE_URL. Nothing here is simulated." />;
+  if (c.status === "no_db") {
+    // No database (the hosted preview): show a clearly labelled sample instead of a dead end.
+    const cat = await getCatalogue(); const diya = (await cat.liveProducts()).find((p) => /Brass Diya/.test(p.title));
+    return (<div className="space-y-8"><PageHeader title="Growth Studio" sub="Plan a campaign from your products, publish a page that sells through the marketplace checkout, and see what it earned." /><GrowthSample productId={diya?.id} /></div>);
+  }
   if (c.status !== "ok") return <EmptyState emoji="🏪" title="Choose an active shop" hint="Switch to Selling and pick a shop that exists in the database." />;
   const [campaigns, products] = await Promise.all([
     listCampaigns(c.sql, c.vendorId),

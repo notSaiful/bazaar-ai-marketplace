@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useSubmit } from "./use-submit";
 import { saveProductAction, type ActionState } from "@/app/seller/products/editor-actions";
 import { btn, inputCls } from "@/components/ui";
 import { Field, areaCls, errCls } from "./field";
@@ -9,7 +10,7 @@ export interface FormProduct { id: string | null; title: string; description: st
 const rupees = (p: number | null) => (p == null ? "" : String(p / 100).replace(/\.0+$/, ""));
 
 export function ProductForm({ p, cats, canEdit }: { p: FormProduct; cats: { slug: string; name: string; parent_slug: string | null }[]; canEdit: boolean }) {
-  const [state, action, pending] = useActionState<ActionState, FormData>(saveProductAction, {});
+  const [state, onSubmit, pending] = useSubmit<ActionState>(saveProductAction, {});
   const [specs, setSpecs] = useState(() => { const e = Object.entries(p.attributes); return e.length ? e : [["", ""]]; });
   const [seoT, setSeoT] = useState(p.seoTitle), [seoD, setSeoD] = useState(p.seoDescription), [desc, setDesc] = useState(p.description);
   const e = state.fields ?? {};
@@ -17,9 +18,9 @@ export function ProductForm({ p, cats, canEdit }: { p: FormProduct; cats: { slug
   const bad = (k: string) => (e[k] ? errCls : "");
   const aria = (k: string) => ({ "aria-invalid": e[k] ? true : undefined, "aria-describedby": e[k] ? `${k}-err` : undefined });
   return (
-    <form action={action} className="space-y-6" noValidate>
+    <form onSubmit={onSubmit} className="space-y-6" noValidate>
       <input type="hidden" name="product" value={p.id ?? ""} />
-      <fieldset disabled={!canEdit || pending} className="space-y-6 [&:disabled]:opacity-90">
+      <fieldset disabled={!canEdit || pending} className="min-w-0 space-y-6 [&:disabled]:opacity-90">
         <section id="basics" className="scroll-mt-24 space-y-5 rounded-xl border border-line bg-surface p-5 sm:p-6">
           <header><h2 className="text-base font-semibold">Basics</h2><p className="text-sm text-muted">What shoppers see first. Be specific: material, size, who it is for.</p></header>
           <Field id="title" label="Product name" error={e.title}><input id="title" name="title" defaultValue={p.title} maxLength={140} required placeholder="e.g. Hand block-printed cotton kurta" className={cn(inputCls, bad("title"))} {...aria("title")} /></Field>
@@ -72,7 +73,7 @@ export function ProductForm({ p, cats, canEdit }: { p: FormProduct; cats: { slug
       </fieldset>
 
       <div className="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface/95 p-3 shadow-lg backdrop-blur" role="region" aria-label="Save">
-        <p role={state.error ? "alert" : "status"} className={cn("min-w-0 text-sm", state.error ? "text-bad" : "text-ok")}>{pending ? "Saving…" : state.error ?? state.message ?? (canEdit ? "Changes are saved as a draft until you publish." : "You can view this product; only owners and managers can edit it.")}</p>
+        <p role={state.error ? "alert" : "status"} className={cn("min-w-0 text-sm", state.error ? "text-bad" : "text-ok")}>{pending ? "Saving…" : state.fields && Object.keys(state.fields).length ? "Fix the highlighted fields and save again." : state.error ?? state.message ?? (canEdit ? "Changes are saved as a draft until you publish." : "You can view this product; only owners and managers can edit it.")}</p>
         {canEdit && <button disabled={pending} className={btn("primary")}>{p.id ? "Save changes" : "Create draft"}</button>}
       </div>
     </form>

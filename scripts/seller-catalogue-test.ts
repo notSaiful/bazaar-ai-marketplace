@@ -52,7 +52,7 @@ async function main() {
   /* ================= images ================= */
   const img1 = await fn(o1, "seller_media_add", pA, PNG(1), "Front view") as string;
   const img2 = await fn(m1, "seller_media_add", pA, JPG(2), null) as string;
-  check("a PNG and a JPEG are accepted by their real file signature, and the product's image list follows", (await st(pA)).images.join() === `/api/media/${img1},/api/media/${img2}`);
+  check("a PNG and a JPEG are accepted by their real file signature, and the product's image list follows", (await st(pA)).images.join() === `/api/product-media/${img1},/api/product-media/${img2}`);
   check("uploading the same picture twice returns the same image", (await fn(o1, "seller_media_add", pA, PNG(1))) === img1);
   check("a non-image, an empty file, an executable renamed .png and an over-5 MB file are all refused", await fails(fn(o1, "seller_media_add", pA, Buffer.from("<html>not an image</html>")), /image_type_not_allowed/) && await fails(fn(o1, "seller_media_add", pA, Buffer.alloc(0)), /image_empty/) && await fails(fn(o1, "seller_media_add", pA, Buffer.concat([Buffer.from("MZ"), Buffer.alloc(100)])), /image_type_not_allowed/) && await fails(fn(o1, "seller_media_add", pA, Buffer.concat([PNG("big"), Buffer.alloc(5242881)])), /image_too_large/));
   check("staff cannot upload; another shop cannot upload to this product", await fails(fn(s1, "seller_media_add", pA, PNG(9)), /insufficient_role/) && await fails(fn(o2, "seller_media_add", pA, PNG(9)), /product_not_found/));
@@ -60,7 +60,7 @@ async function main() {
   const fetchImg = async (u: string | null, id: string) => (await rows(u, "select content_type, is_public from media_fetch($1::uuid)", [id])) as { content_type: string; is_public: boolean }[];
   check("a draft's photo is visible to its team and admin only, never to the public or another shop", (await fetchImg(o1, img1)).length === 1 && (await fetchImg(s1, img1)).length === 1 && (await fetchImg(adminId, img1)).length === 1 && (await fetchImg(null, img1)).length === 0 && (await fetchImg(c1, img1)).length === 0 && (await fetchImg(o2, img1)).length === 0);
   await fn(o1, "seller_media_order", pA, [img2, img1]);
-  check("reordering changes the order of the product's images", (await st(pA)).images[0] === `/api/media/${img2}`);
+  check("reordering changes the order of the product's images", (await st(pA)).images[0] === `/api/product-media/${img2}`);
   check("the raw image bytes are not readable through the table by anyone but the server", await fails(as(o1, (c) => c.query("select bytes from product_media")), /permission denied/) && (await rows(c1, "select id from product_media")).length === 0);
 
   /* ================= readiness and publishing (review off) ================= */
@@ -241,6 +241,7 @@ async function main() {
   const prevInv = await M.applyInventoryImport(pool, claimsO1, vA, parsedInv.rows, false);
   const doneInv = await M.applyInventoryImport(pool, claimsO1, vA, parsedInv.rows, true);
   check("an inventory file previews, then applies through the audited path", prevInv.ok && doneInv.ok && (doneInv as { value: { changed: number } }).value.changed === 2 && (await q<{ s: number }>("select stock as s from products where sku='IMP-KURTA'"))[0].s === 20);
+  check("the note on each row of an import file is kept on that stock movement", (await mv("reason='import' and note = 'PO 7'", [])).length === 1 && (await mv("reason='import' and note = 'count'", [])).length === 1);
   check("an inventory file with a missing qty column or a non-numeric qty is explained, not guessed", !!M.parseInventoryCsv("sku\nA").error && (await M.applyInventoryImport(pool, claimsO1, vA, M.parseInventoryCsv("sku,qty\nIMP-KURTA,abc").rows, true) as { ok: boolean; value?: { ok: boolean } }).value?.ok === false);
   check("database errors become plain sentences and never leak SQL", [M.describe("insufficient_stock:3").error, M.describe("moderation_locked").error, M.describe("shop_not_approved").error, M.describe('relation "x" does not exist').error].every((m) => !/relation|insufficient_stock|_/.test(m.replace(/[“”]/g, "")) || m.includes("Something went wrong")) && /only 3 available/.test(M.describe("insufficient_stock:3").error) && M.describe('validation:{"title":"Give the product a name."}').fields?.title === "Give the product a name.");
   check("module reads respect roles: staff can read the inventory and the product list; a customer gets nothing", (await M.inventoryOverview(pool, cl(s1), vA)).rows.length > 0 && (await M.listProducts(pool, cl(s1), vA)).total > 0 && await fails(M.inventoryOverview(pool, cl(c1), vA), /shop_not_found/) && (await M.listProducts(pool, cl(c1), vA)).total === 0);
@@ -268,7 +269,7 @@ async function main() {
   check("the same product in two variants is two priced lines, each at its own price; simple products price as before", pc4.groups.flatMap((g) => g.lines).filter((l) => l.product.id === pV).length === 2 && pc4.total === mPrice + 109900 + pAprice && pc4.groups.flatMap((g) => g.lines).some((l) => l.variant?.label === "L / Indigo" && l.product.price === 109900));
   const mAsg = await M.addMedia(pool, claimsO1, pV, PNG("variant-photo"));
   if (mAsg.ok) await M.assignMediaVariant(pool, claimsO1, mAsg.value, vLI2);
-  check("a variant's own photo is mirrored to the variant and visible to shoppers (and goes with the line in the cart)", (await storefront.getProduct(pV))!.variants!.find((v) => v.id === vLI2)?.image === `/api/media/${mAsg.ok ? mAsg.value : ""}` && (await storefront.priceCart([{ productId: pV, variantId: vLI2, qty: 1 }])).groups[0].lines[0].variant?.image === `/api/media/${mAsg.ok ? mAsg.value : ""}`);
+  check("a variant's own photo is mirrored to the variant and visible to shoppers (and goes with the line in the cart)", (await storefront.getProduct(pV))!.variants!.find((v) => v.id === vLI2)?.image === `/api/product-media/${mAsg.ok ? mAsg.value : ""}` && (await storefront.priceCart([{ productId: pV, variantId: vLI2, qty: 1 }])).groups[0].lines[0].variant?.image === `/api/product-media/${mAsg.ok ? mAsg.value : ""}`);
   const buyer = { id: c1 }; const mBefore = await vstock(vMI);
   const co = await pgCheckout(db.sql, buyer, { name: "Asha Rao", phone: "9876543210", address: "14 Baner Road", city: "Pune", pincode: "411045", lines: [{ productId: pV, variantId: vLI2, qty: 2 }] });
   const gid = (co.body as { groupId: string }).groupId;

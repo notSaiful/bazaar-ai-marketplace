@@ -30,7 +30,11 @@
     "payments:test": "tsx scripts/payments-test.ts",
     "fulfilment:test": "tsx scripts/fulfilment-test.ts",
     "e2e:fulfilment": "tsx scripts/e2e-fulfilment.ts",
-    "seller:test": "tsx scripts/seller-catalogue-test.ts"
+    "seller:test": "tsx scripts/seller-catalogue-test.ts",
+    "e2e:seller": "tsx scripts/e2e-seller.ts",
+    "maintenance": "tsx scripts/maintenance.ts",
+    "preview:check": "tsx scripts/preview-check.ts",
+    "jobs:test": "tsx scripts/jobs-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

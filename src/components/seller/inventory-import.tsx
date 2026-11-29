@@ -1,14 +1,15 @@
 "use client";
-import { useActionState, useState } from "react";
+import { useState } from "react";
+import { useSubmit } from "./use-submit";
 import { importInventoryAction, type InvImportState } from "@/app/seller/inventory/actions";
 import { btn } from "@/components/ui";
 import { cn } from "@/lib/utils";
 
 export function InventoryImport() {
-  const [s, action, pending] = useActionState<InvImportState, FormData>(importInventoryAction, {});
+  const [s, onSubmit, pending] = useSubmit<InvImportState>(importInventoryAction, {});
   const [name, setName] = useState(""); const [mode, setMode] = useState<"check" | "apply">("check");
   return (
-    <form action={action} className="space-y-4">
+    <form onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="mode" value={mode} />
       <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line px-4 py-7 text-center transition hover:border-accent">
         <span className="text-sm font-medium">{name || "Choose a CSV file"}</span><span className="text-xs text-muted">Columns: sku, mode (set, add or remove), qty, note</span>

@@ -2,3 +2,9 @@ build*.log
 PRD.pdf
 node_modules
 .next
+.env
+.env.*
+.local
+.vercel
+.git
+evals/report.md

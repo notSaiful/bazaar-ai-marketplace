@@ -91,7 +91,7 @@ alter table products
   add column submitted_at timestamptz;
 create unique index products_vendor_slug_uq on products (vendor_id, slug) where slug is not null;
 create unique index products_vendor_sku_uq on products (vendor_id, lower(sku)) where sku is not null;
-grant select (brand_id, slug, sku, seo_title, seo_description, has_variants, reorder_lead_days) on products to anon, authenticated;
+grant select (brand_id, slug, sku, seo_title, seo_description, has_variants, reorder_lead_days, submitted_at) on products to anon, authenticated;
 
 -- ---------------------------------------------------------------- variants
 create table product_options (
@@ -183,7 +183,7 @@ grant select (id, vendor_id, product_id, variant_id, content_type, size_bytes, s
 create or replace function sync_product_images() returns trigger language plpgsql security definer set search_path = public as $$
 declare pid uuid := coalesce(new.product_id, old.product_id);
 begin
-  update products set images = coalesce(array(select '/api/media/' || id from product_media where product_id = pid order by position, created_at, id), '{}'),
+  update products set images = coalesce(array(select '/api/product-media/' || id from product_media where product_id = pid order by position, created_at, id), '{}'),
     updated_at = now() where id = pid;
   return null;
 end $$;
@@ -193,7 +193,7 @@ create trigger product_media_sync after insert or delete or update of position o
 create or replace function sync_variant_images() returns trigger language plpgsql security definer set search_path = public as $$
 declare pid uuid := coalesce(new.product_id, old.product_id);
 begin
-  update product_variants v set image = (select '/api/media/' || m.id from product_media m where m.variant_id = v.id order by m.position, m.created_at, m.id limit 1)
+  update product_variants v set image = (select '/api/product-media/' || m.id from product_media m where m.variant_id = v.id order by m.position, m.created_at, m.id limit 1)
     where v.product_id = pid;
   return null;
 end $$;
@@ -834,12 +834,13 @@ begin
   for t in select * from jsonb_array_elements(prev) loop
     select e.value into x from jsonb_array_elements(targets) e where (e.value->>'row') = (t->>'row') limit 1;
     if (t->>'before')::int <> (t->>'after')::int then
+      perform set_config('app.stock_note', coalesce(x->>'note', ''), true);   -- the file's note travels with the movement
       if (x->>'vid') is null then update products set stock = (t->>'after')::int, updated_at = now() where id = (x->>'pid')::uuid;
       else update product_variants set stock = (t->>'after')::int, updated_at = now() where id = (x->>'vid')::uuid; end if;
       applied := applied + 1;
     end if;
   end loop;
-  perform set_config('app.stock_reason', '', true);
+  perform set_config('app.stock_reason', '', true); perform set_config('app.stock_note', '', true);
   insert into audit_log (actor, action, target) values (auth.uid(), 'inventory_import', p_vendor::text || ':' || applied);
   return jsonb_build_object('ok', true, 'applied', true, 'changed', applied, 'preview', prev);
 end $$;

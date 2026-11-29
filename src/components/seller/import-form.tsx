@@ -1,5 +1,6 @@
 "use client";
-import { useActionState, useRef, useState } from "react";
+import { useRef, useState } from "react";
+import { useSubmit } from "./use-submit";
 import Link from "next/link";
 import { importProductsAction, type ActionState } from "@/app/seller/products/editor-actions";
 import type { ImportReport } from "@/modules/seller-catalogue/pg";
@@ -8,11 +9,11 @@ import { cn } from "@/lib/utils";
 
 type S = ActionState & { report?: ImportReport };
 export function ImportForm() {
-  const [state, action, pending] = useActionState<S, FormData>(importProductsAction, {});
+  const [state, onSubmit, pending] = useSubmit<S>(importProductsAction, {});
   const [name, setName] = useState(""); const [mode, setMode] = useState<"check" | "apply">("check"); const form = useRef<HTMLFormElement>(null);
   const r = state.report;
   return (
-    <form ref={form} action={action} className="space-y-4">
+    <form ref={form} onSubmit={onSubmit} className="space-y-4">
       <input type="hidden" name="mode" value={mode} />
       <label className="flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed border-line px-4 py-8 text-center transition hover:border-accent">
         <span className="text-sm font-medium">{name || "Choose a CSV file"}</span><span className="text-xs text-muted">Up to 500 rows, 2 MB</span>
@@ -21,7 +22,6 @@ export function ImportForm() {
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" onClick={() => setMode("check")} disabled={pending || !name} className={btn("outline")}>{pending && mode === "check" ? "Checking…" : "Check file"}</button>
         {r?.ok && !state.message && <button type="submit" onClick={() => setMode("apply")} disabled={pending} className={btn("primary")}>Import {r.created} product{r.created === 1 ? "" : "s"}</button>}
-        <span role="status" className="text-sm text-ok">{state.message}</span>
       </div>
       {state.error && !r && <p role="alert" className="text-sm text-bad">{state.error}</p>}
       {r && (

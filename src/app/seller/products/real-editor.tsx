@@ -29,7 +29,7 @@ export async function RealEditor({ id, sp }: { id: string; sp: Record<string, st
         <div className="min-w-0 space-y-6">
           <MediaManager product={fp.id!} media={media.map((m) => ({ id: m.id, alt: m.alt, variant_id: m.variant_id }))} variants={variants.filter((v) => v.status === "active").map((v) => ({ id: v.id, label: v.label }))} canEdit={ctx.canEdit} />
           <ProductForm p={fp} cats={cats} canEdit={ctx.canEdit} />
-          <VariantsEditor key={variants.map((v) => v.id).join()} product={fp.id!} baseSku={fp.sku} defaultPrice={rupees(p.price)} defaultMrp={rupees(p.mrp)} canEdit={ctx.canEdit}
+          <VariantsEditor product={fp.id!} baseSku={fp.sku} defaultPrice={rupees(p.price)} defaultMrp={rupees(p.mrp)} canEdit={ctx.canEdit}
             initialOptions={options.map((o) => ({ name: o.name, values: o.values }))}
             initialRows={variants.map((v) => ({ id: v.id, sku: v.sku, options: v.options, price: rupees(v.price), mrp: rupees(v.mrp), stock: String(v.stock), status: v.status as "active" | "disabled" }))} />
         </div>
