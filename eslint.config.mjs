@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Project-local tooling (Go toolchain, Supabase Auth source, dev database): not our code.
+    ".local/**",
   ]),
 ]);
 
