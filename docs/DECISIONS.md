@@ -1,0 +1,32 @@
+# DECISIONS
+
+Each entry: decision, why, status. Dates are 2026-11-29 unless stated.
+
+**D-01 Keep the existing app; do not restart.** The repo is a working Next.js 16 / TypeScript / Tailwind 4 prototype (about 10k lines in `src/`, 156 passing evals, a browser e2e suite, a MCP/UCP agent endpoint). Rewriting would throw away tested money logic (commission rounding, ledger, refund reversal). Status: adopted.
+
+**D-02 Keep npm, not pnpm.** The repo has `package-lock.json` and every script uses npm; the brief says to keep a deliberate existing choice. pnpm is not installed. Status: adopted.
+
+**D-03 Keep the Next.js 16 stack.** `AGENTS.md` warns this Next has breaking changes: read `node_modules/next/dist/docs/` before using unfamiliar APIs. Status: adopted, applies to all future work.
+
+**D-04 Postgres (Supabase) becomes the source of truth for commerce.** Today state is a deterministic seed plus a signed-cookie mutation log (per visitor) or a shared `event_log`. That is fine for a demo and wrong for a marketplace: no real tenant isolation, no durable ledger, a 4 KB cookie budget. The SQL side (schema, RLS, atomic functions) already exists and is now tested. Status: **proposed, awaiting owner approval** because it replaces `src/lib/store.ts` (932 lines).
+Plan: introduce a `Store` interface with the current in-memory implementation and a Postgres implementation, run the same eval suite against both, switch the default only when parity is proven.
+
+**D-05 Ledger is append-only in the database, not just in code.** Migration 0006 rejects UPDATE/DELETE/TRUNCATE on `ledger_entries` and enforces one posting per `(event_id, account)`. Corrections are new reversing events. Status: adopted, tested.
+
+**D-06 Protected vendor columns use a trigger, not a self-referencing RLS policy.** A policy that sub-selects from its own table gave `infinite recursion detected in policy for relation "vendors"` after a harmless-looking rewrite, although the original form passed. The cause was not investigated further; the trigger is simpler and tested (admin and server roles pass, API roles cannot change status, commission, owner or payment account). Status: adopted.
+
+**D-07 `my_vendor_ids()` stays executable by `anon`.** Revoking it (the security advisor suggests this) would make the public product-listing policy fail for anonymous shoppers. It only returns the caller's own vendor ids. Status: accepted risk, documented in `SECURITY.md`.
+
+**D-08 Tests that touch the live database must roll back.** `supabase/tests/rls_and_ledger.test.sql` ends in a deliberate exception and the verdict is the first line of the error. Verified afterwards that no rows remain. Status: adopted. A local Postgres (Supabase CLI needs Docker, not installed) is the better long-term runner.
+
+**D-09 UI direction: stay minimal.** The owner's recorded feedback on this project (BRIEF.md, 2026-11-20) was "keep it MINIMALISTIC and EASY TO USE". The master brief asks for a premium, feature-rich platform. These pull in different directions. Until told otherwise, new modules (Growth Studio, finance views) follow the minimal design language: one primary action per page, advanced detail collapsed. Status: adopted provisionally, see D-10.
+
+**D-10 Questions only the owner can answer.**
+1. Approve D-04 (Postgres source of truth, Store port)? It is the single biggest change.
+2. Confirm D-09, or ask for a richer design.
+3. Payment provider for sandbox: Razorpay (connector present, needs authorization) or Cashfree. Marketplace split settlement needs provider approval either way.
+4. Anthropic key and spending cap for live AI calls.
+5. May I commit the existing uncommitted work on `feat/supabase-shared-state` and open a PR?
+6. Scope order for the rest of the brief (Growth Studio is large). Proposed in `IMPLEMENTATION_PLAN.md`.
+
+**D-11 Do not add infrastructure the brief lists without a requirement.** Inngest, Sentry, PostHog, Langfuse, Redis, a second database are not added now. Each is introduced in the phase that needs it (see plan). Status: adopted.
