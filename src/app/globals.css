@@ -3,42 +3,51 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  /* Paper and ink: a warm ivory ground, near-black ink, one vermilion accent (kumkum) and a turmeric highlight. */
-  --bg: #f7f3ec;
-  --surface: #fffdf9;
-  --surface-2: #efe8dc;
-  --fg: #1b1612;
-  --muted: #6b6155;
-  --border: #e2d9ca;
-  --accent: #1b1612;
-  --accent-fg: #fffdf9;
-  --accent-soft: #ede5d8;
-  --pop: #b5361c;      /* vermilion: sale, new, attention, the brand's one loud colour */
-  --pop-fg: #ffffff;   /* text on a vermilion fill (6.0:1) */
-  --sun: #e9a23b;      /* turmeric: ratings, highlights */
-  --link: #2f4a8a;     /* indigo */
-  --ok: #386a1d;
-  --warn: #a8530a;
+  /* Market Stall (docs/DESIGN_RESEARCH.md): white ground, plum ink, peacock action, gulabi attention, mango highlight. */
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --surface-2: #f4f1f8;
+  --fg: #1a1523;
+  --muted: #5a5163;      /* 7.5:1 on white */
+  --border: #e3deea;
+  --accent: #0b6e6e;     /* peacock: primary action, links, selected */
+  --accent-fg: #ffffff;  /* 6.05:1 */
+  --accent-soft: #ddf1ef;
+  --pop: #d01f68;        /* gulabi: sale, cart count, attention */
+  --pop-fg: #ffffff;     /* 5.15:1 */
+  --sun: #ffb000;        /* mango: highlight, price tags, awning */
+  --sun-fg: #1a1523;     /* 9.75:1 */
+  --link: #0b6e6e;
+  --ink: #1a1523;
+  --ink-fg: #ffffff;
+  --ok: #1d6b2f;
+  --warn: #8f4a00;
   --bad: #b42318;
 }
+/* Counter register: seller and admin work surfaces sit on a quiet lilac ground so white panels read as panels. */
+.counter { --bg: #f4f1f8; --surface-2: #ebe6f2; --border: #dcd5e6; }
 .dark {
-  --bg: #14110e;
-  --surface: #1c1814;
-  --surface-2: #26211b;
-  --fg: #f3ece1;
-  --muted: #a39887;
-  --border: #322b23;
-  --accent: #f3ece1;
-  --accent-fg: #14110e;
-  --accent-soft: #2a241d;
-  --pop: #ec6a4a;
-  --pop-fg: #14110e;   /* dark ink on the lighter dark-theme vermilion (6.0:1); white would be 3.1:1 */
-  --sun: #f0b559;
-  --link: #8fa8e8;
-  --ok: #8cc66a;
-  --warn: #f0b45a;
-  --bad: #f2877b;
+  --bg: #15111c;
+  --surface: #1d1726;
+  --surface-2: #272031;
+  --fg: #f4f1f8;
+  --muted: #b3a9c2;
+  --border: #382f45;
+  --accent: #4fd1c5;
+  --accent-fg: #0f1a1a;  /* ink on light peacock */
+  --accent-soft: #14302f;
+  --pop: #ff7aa8;
+  --pop-fg: #1a1523;     /* 7.3:1 */
+  --sun: #ffb000;
+  --sun-fg: #1a1523;
+  --link: #7ee0d8;
+  --ink: #f4f1f8;
+  --ink-fg: #1a1523;
+  --ok: #7fd49a;
+  --warn: #ffc266;
+  --bad: #ff8d84;
 }
+.dark.counter, .dark .counter { --bg: #110d17; --surface-2: #231c2d; --border: #342b40; }
 
 @theme inline {
   --color-bg: var(--bg);
@@ -56,22 +65,27 @@
   --color-pop: var(--pop);
   --color-pop-fg: var(--pop-fg);
   --color-sun: var(--sun);
+  --color-sun-fg: var(--sun-fg);
   --color-link: var(--link);
-  /* Display: Fraunces (editorial serif, titles only). Body: Instrument Sans. Both self-hosted by next/font with swap; Devanagari falls back to the system face. */
-  --font-sans: var(--font-instrument), system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans", sans-serif;
-  --font-display: var(--font-fraunces), "Iowan Old Style", Georgia, "Noto Serif Devanagari", serif;
-  --radius-lg: 0.5rem;
-  --radius-xl: 0.625rem;
-  --radius-2xl: 0.875rem;
+  --color-ink: var(--ink);
+  --color-ink-fg: var(--ink-fg);
+  /* Display: Rozha One (Latin + Devanagari, titles and price tags only). Body: Mukta (Latin + Devanagari). Both self-hosted by next/font with swap. */
+  --font-sans: var(--font-mukta), var(--font-mukta-hi), system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Devanagari", "Noto Sans", sans-serif;
+  --font-display: var(--font-rozha), var(--font-rozha-hi), "Noto Serif Devanagari", Georgia, serif;
+  --radius-lg: 0.625rem;
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.25rem;
 }
 
 html { color-scheme: light; }
 html.dark { color-scheme: dark; }
 body { background: var(--bg); color: var(--fg); font-family: var(--font-sans); }
-h1, h2, h3 { letter-spacing: -0.02em; }
-/* Page titles and editorial headings use the display serif; dense tools keep the sans for everything else. */
-h1, .font-display { font-family: var(--font-display); font-optical-sizing: auto; font-weight: 500; letter-spacing: -0.025em; }
-body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { letter-spacing: -0.01em; }
+/* Page titles and headings use Rozha One, which has one weight: never let a utility fake a bold. */
+h1, .font-display { font-family: var(--font-display); font-weight: 400 !important; font-synthesis: none; letter-spacing: -0.012em; }
+body { -webkit-font-smoothing: antialiased; font-size: 16px; }
+/* The language switch is on every page; using the system face keeps the Devanagari webfont off English pages. */
+.sys-font { font-family: system-ui, -apple-system, "Noto Sans Devanagari", "Noto Sans", sans-serif; }
 .num, table { font-variant-numeric: tabular-nums; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 6px; }
 
@@ -85,11 +99,23 @@ body { font-feature-settings: "ss01", "cv11"; -webkit-font-smoothing: antialiase
 @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.98); } to { opacity: 1; transform: none; } }
 .pop { animation: pop .18s ease-out; }
 
-/* Glossy pill (dark button with inner highlight and soft drop shadow) */
-/* Flat, crisp controls: a hairline highlight instead of a heavy drop shadow */
+/* Flat, crisp controls (the old gloss highlight is gone; the utility stays so existing markup keeps working) */
 @utility gloss {
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / .14), 0 1px 2px rgb(0 0 0 / .18);
+  box-shadow: none;
 }
+/* Bazaar motifs */
+.awning { background: repeating-linear-gradient(90deg, var(--sun) 0 56px, var(--bg) 56px 112px); }
+.awning-peacock { background: repeating-linear-gradient(90deg, var(--accent) 0 40px, var(--bg) 40px 80px); }
+.arch { border-radius: 999px 999px 0 0; overflow: hidden; }
+.tag { display: inline-block; background: var(--surface); color: var(--fg); border: 2px solid var(--ink); border-radius: 4px; font-weight: 800; transform: rotate(-3deg); }
+.field-sun { background: var(--sun); color: var(--sun-fg); }
+.field-peacock { background: #0b6e6e; color: #fff; }
+.field-gulabi { background: #d01f68; color: #fff; }
+.field-ink { background: #1a1523; color: #fff; }
+.dark .field-ink { background: #261d33; }
+/* Workbench rail: the seller and admin sidebar. Always dark so the mango active pill reads the same in both themes. */
+.rail { background: #1a1523; color: #fff; }
+.dark .rail { background: #0d0a12; }
 @utility lift {
   box-shadow: 0 8px 24px -8px rgb(0 0 0 / .12);
   &:where(.dark, .dark *) { box-shadow: 0 8px 24px -8px rgb(0 0 0 / .6); }

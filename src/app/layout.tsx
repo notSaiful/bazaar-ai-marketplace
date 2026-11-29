@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Instrument_Sans } from "next/font/google";
+import { Mukta, Rozha_One } from "next/font/google";
 import Link from "next/link";
 import { LogoMark } from "@/components/logo";
 import "./globals.css";
@@ -24,8 +24,11 @@ import { Suspense } from "react";
 import { LangProvider } from "@/components/lang";
 import { clientMessages, t } from "@/lib/i18n";
 
-const display = Fraunces({ subsets: ["latin"], variable: "--font-fraunces", display: "swap", axes: ["opsz"] });
-const sans = Instrument_Sans({ subsets: ["latin"], variable: "--font-instrument", display: "swap" });
+// Only the Latin faces are preloaded (4 files). Devanagari is a separate, non-preloaded instance: the browser fetches it by unicode-range only when Hindi text is on the page, so English visitors never pay for it.
+const display = Rozha_One({ weight: "400", subsets: ["latin"], variable: "--font-rozha", display: "swap" });
+const displayHi = Rozha_One({ weight: "400", subsets: ["devanagari"], variable: "--font-rozha-hi", display: "swap", preload: false });
+const sans = Mukta({ weight: ["400", "600", "700"], subsets: ["latin"], variable: "--font-mukta", display: "swap", preload: false });
+const sansHi = Mukta({ weight: ["400", "600", "700"], subsets: ["devanagari"], variable: "--font-mukta-hi", display: "swap", preload: false });
 
 export const dynamic = "force-dynamic";
 
@@ -33,7 +36,7 @@ export const metadata: Metadata = {
   title: { default: "Bazaar: one cart, many makers", template: "%s · Bazaar" },
   description: "AI-first multi-vendor marketplace: photo-to-listing, Hinglish search, one checkout, transparent commission.",
 };
-export const viewport: Viewport = { themeColor: "#f7f3ec", width: "device-width", initialScale: 1 };
+export const viewport: Viewport = { themeColor: "#ffffff", width: "device-width", initialScale: 1 };
 
 const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}document.documentElement.classList.add('js-reveal');setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
 
@@ -41,9 +44,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const s = await getSession();
   const shop = s.role === "customer";
   return (
-    <html lang={s.lang} suppressHydrationWarning className={`${display.variable} ${sans.variable}`}>
+    <html lang={s.lang} suppressHydrationWarning className={`${display.variable} ${displayHi.variable} ${sans.variable} ${sansHi.variable}`}>
       <head><script dangerouslySetInnerHTML={{ __html: themeScript }} /></head>
-      <body className="min-h-dvh antialiased">
+      <body className={`min-h-dvh antialiased ${shop ? "" : "counter"}`}>
         {process.env.PREVIEW_BANNER === "1" && (
           <div role="note" className="bg-fg px-4 py-1.5 text-center text-xs text-bg">Preview: demo data, test mode, no real money or accounts. <a href="/preview" className="font-medium underline">What works here</a></div>
         )}

@@ -20,20 +20,20 @@ export default async function SellerHome({ searchParams }: { searchParams: Promi
   const todo = orders.filter((o) => ["placed", "accepted", "packed"].includes(o.status)).length;
   const e = sellerEarnings(s.sellerId);
   const low = d.products.filter((p) => p.sellerId === s.sellerId && p.status === "live" && p.stock <= p.lowStockThreshold).sort((a, b) => a.stock - b.stock);
-  const tile = "rounded-2xl border border-line p-6";
+  const tile = "group block rounded-xl border-2 border-ink p-6 transition hover:-translate-y-0.5";
   return (
     <div className="space-y-10">
       <Flash sp={sp} />
       <Link href="/seller/products/new" className={`${btn("primary", "lg")} w-full sm:w-auto`}>{t("seller.home.addFromPhoto", L)}</Link>
       <div className="grid gap-4 sm:grid-cols-3">
-        <Link href="/seller/orders" className={tile}><div className="text-sm text-muted">{t("seller.home.ordersToShip", L)}</div><div className="mt-1 text-3xl font-semibold">{todo}</div></Link>
-        <Link href="/seller/earnings" className={tile}><div className="text-sm text-muted">{t("seller.earn.ready", L)}</div><div className="mt-1 text-3xl font-semibold tabular-nums">{formatINR(e.available)}</div></Link>
-        <Link href="/seller/earnings" className={tile}><div className="text-sm text-muted">{t("seller.home.totalSales", L)}</div><div className="mt-1 text-3xl font-semibold tabular-nums">{formatINR(e.gross)}</div></Link>
+        <Link href="/seller/orders" className={`${tile} ${todo > 0 ? "field-gulabi" : "bg-surface"}`}><div className="text-sm font-semibold">{t("seller.home.ordersToShip", L)}</div><div className="mt-2 font-display text-6xl leading-none tabular-nums">{todo}</div></Link>
+        <Link href="/seller/earnings" className={`${tile} field-sun`}><div className="text-sm font-semibold">{t("seller.earn.ready", L)}</div><div className="mt-2 font-display text-5xl leading-none tabular-nums">{formatINR(e.available)}</div></Link>
+        <Link href="/seller/earnings" className={`${tile} field-peacock`}><div className="text-sm font-semibold">{t("seller.home.totalSales", L)}</div><div className="mt-2 font-display text-5xl leading-none tabular-nums">{formatINR(e.gross)}</div></Link>
       </div>
       {low.length > 0 && (
         <section className="space-y-3">
-          <h2 className="font-semibold">{t("seller.home.runningLow", L)}</h2>
-          <ul className="divide-y divide-line rounded-2xl border border-line">
+          <h2 className="font-display text-2xl">{t("seller.home.runningLow", L)}</h2>
+          <ul className="divide-y divide-line rounded-xl border border-line bg-surface">
             {low.map((p) => {
               const title = L === "hi" && p.titleHi ? p.titleHi : p.title;
               return (

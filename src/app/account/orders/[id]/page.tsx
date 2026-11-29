@@ -2,11 +2,12 @@ import { notFound, redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { getPool } from "@/lib/pg";
 import { withUser } from "@/lib/db-user";
-import { Badge, Card, PageHeader, StatusPill, btn } from "@/components/ui";
+import { Badge, Card, OrderProgress, PageHeader, StatusPill, Ticket, btn } from "@/components/ui";
 import { formatINR } from "@/lib/money";
 import { cancelCheckoutAction, cancelOrderAction } from "./actions";
 
 export const metadata = { title: "Order" };
+const STEPS = ["placed", "accepted", "packed", "shipped", "delivered"];
 const when = (d: string) => new Date(d).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" });
 
 export default async function OrderDetail({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ msg?: string; err?: string; paid?: string }> }) {
@@ -28,14 +29,15 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
   if (!data) notFound(); // someone else's order looks exactly like one that does not exist
   return (
     <div className="space-y-6">
-      {(q.paid || q.msg) && <p role="status" className="rounded-xl bg-ok/10 px-4 py-3 text-sm text-ok">{q.msg ?? "Payment received. Thank you! Each seller will now pack your items."}</p>}
+      {(q.paid || q.msg) && <p role="status" className="pop field-sun rounded-xl border-2 border-ink px-4 py-3 text-sm font-semibold">{q.msg ?? "Payment received. Thank you! Each seller will now pack your items."}</p>}
       {q.err && <p role="alert" className="rounded-xl bg-bad/10 px-4 py-3 text-sm text-bad">{q.err}</p>}
       <PageHeader title={`Order ${id.slice(0, 8)}`} sub={`${new Date(data.g.created_at).toLocaleDateString("en-IN", { dateStyle: "long" })} · ${data.g.address ?? ""}, ${data.g.city ?? ""}`} action={data.g.status === "paid" ? <StatusPill status={data.master ?? "placed"} /> : <Badge tone={data.g.status === "pending_payment" ? "warn" : "bad"}>{data.g.status === "pending_payment" ? "Awaiting payment" : "Payment failed"}</Badge>} />
       {data.g.status === "pending_payment" && (
         <Card className="flex flex-wrap items-center justify-between gap-3 p-4 text-sm"><span className="text-muted">Payment is pending; the items are held for you for a few minutes.</span>
           <span className="flex gap-2"><a href={`/pay/${id}`} className={btn("primary", "sm")}>Pay now</a><form action={cancelCheckoutAction}><input type="hidden" name="group" value={id} /><button className={btn("outline", "sm")}>Cancel checkout</button></form></span></Card>)}
-      <div className="grid gap-4 lg:grid-cols-2">{data.orders.map((o) => (
-        <Card key={o.id} className="space-y-4 p-5"><div className="flex items-center justify-between"><div className="font-semibold">{o.shop}</div><StatusPill status={o.status} /></div>
+      <div className="grid gap-4 lg:grid-cols-2">{data.orders.map((o, oi) => (
+        <Ticket key={o.id} index={oi} title={o.shop} right={<StatusPill status={o.status} />}>
+          {STEPS.includes(o.status) && <OrderProgress label={`Delivery route for ${o.shop}`} current={STEPS.indexOf(o.status)} steps={STEPS.map((k) => ({ key: k, label: k }))} />}
           <ul className="space-y-1 text-sm">{data.items.filter((i) => i.order_id === o.id).map((i, n) => <li key={n} className="flex justify-between"><span>{i.qty} × {i.title}</span><span className="tabular-nums">{formatINR(i.line)}</span></li>)}</ul>
           {data.ships.filter((x) => x.order_id === o.id).map((x) => (
             <div key={x.id} className="space-y-2 rounded-lg bg-surface2 p-3 text-sm">
@@ -50,8 +52,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
             <details className="text-sm"><summary className="cursor-pointer text-muted hover:text-fg">Cancel this order</summary>
               <form action={cancelOrderAction} className="mt-2 space-y-2 rounded-lg bg-surface2 p-3"><p className="text-xs text-muted">You can cancel until the seller packs it. The refund is recorded straight away and the items go back on sale.</p>
                 <input type="hidden" name="group" value={id} /><input type="hidden" name="order" value={o.id} /><button className={btn("danger", "sm")}>Yes, cancel and refund</button></form></details>)}
-        </Card>))}</div>
-      <p className="text-right text-sm font-semibold">Total {formatINR(data.g.total)}</p>
+        </Ticket>))}</div>
+      <p className="text-right font-display text-3xl tabular-nums">Total {formatINR(data.g.total)}</p>
     </div>
   );
 }

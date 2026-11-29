@@ -23,8 +23,8 @@ export default async function Orders() {
             const os = d.orders.filter((o) => o.groupId === g.id);
             return (
               <Link key={g.id} href={`/orders/${g.id}`}>
-                <Card className="p-4 transition hover:border-accent">
-                  <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold">{t("checkout.orders.orderNo", s.lang, { id: shortId(g.id) })} <span className="font-normal text-muted">· {s.lang === "hi" ? fmtDate(g.createdAt, "hi") : shortDate(g.createdAt)} · {t(os.length > 1 ? "checkout.orders.sellers.many" : "checkout.orders.sellers.one", s.lang, { n: os.length })}</span></div><div className="font-semibold tabular-nums">{formatINR(g.total)}</div></div>
+                <Card className="border-2 border-ink p-4 transition hover:bg-sun/20">
+                  <div className="flex flex-wrap items-center justify-between gap-2"><div className="font-semibold">{t("checkout.orders.orderNo", s.lang, { id: shortId(g.id) })} <span className="font-normal text-muted">· {s.lang === "hi" ? fmtDate(g.createdAt, "hi") : shortDate(g.createdAt)} · {t(os.length > 1 ? "checkout.orders.sellers.many" : "checkout.orders.sellers.one", s.lang, { n: os.length })}</span></div><div className="font-display text-xl tabular-nums">{formatINR(g.total)}</div></div>
                   <div className="mt-2 flex flex-wrap gap-2">{os.map((o) => <StatusPill key={o.id} status={o.status} lang={s.lang} />)}</div>
                 </Card>
               </Link>

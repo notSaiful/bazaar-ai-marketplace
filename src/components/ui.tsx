@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
+import { CheckCircle2, Circle } from "lucide-react";
 import { fill, type Lang } from "@/lib/i18n-core";
 import { ui as DICT } from "@/lib/dict/ui";
 
@@ -10,19 +11,19 @@ import type { OrderStatus } from "@/lib/types";
 
 export function btn(variant: "primary" | "secondary" | "ghost" | "danger" | "outline" = "primary", size: "sm" | "md" | "lg" = "md") {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium tracking-tight transition duration-150 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none",
-    size === "sm" && "h-8 px-3 text-[13px]",
-    size === "md" && "h-9 px-3.5 text-sm",
-    size === "lg" && "h-11 px-5 text-sm",
-    variant === "primary" && "gloss bg-accent text-accent-fg hover:opacity-90",
-    variant === "secondary" && "bg-surface2 text-fg hover:bg-line",
-    variant === "outline" && "border border-line bg-surface text-fg hover:bg-surface2",
+    "inline-flex items-center justify-center gap-2 rounded-full font-semibold transition duration-150 active:scale-[.97] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none",
+    size === "sm" && "h-8 px-3.5 text-[13px]",
+    size === "md" && "h-10 px-4 text-sm",
+    size === "lg" && "h-12 px-6 text-[15px]",
+    variant === "primary" && "bg-accent text-accent-fg hover:brightness-110",
+    variant === "secondary" && "bg-sun text-sun-fg hover:brightness-95",
+    variant === "outline" && "border-2 border-ink bg-surface text-fg hover:bg-surface2",
     variant === "ghost" && "text-fg hover:bg-surface2",
-    variant === "danger" && "gloss bg-bad text-white hover:brightness-110",
+    variant === "danger" && "bg-bad text-white hover:brightness-110",
   );
 }
 
-export const inputCls = "h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted focus-visible:outline-2";
+export const inputCls = "h-10 w-full rounded-lg border-2 border-line bg-surface px-3 text-sm text-fg placeholder:text-muted focus-visible:border-accent focus-visible:outline-2";
 
 export function Card({ className, children, tabIndex }: { className?: string; children: ReactNode; tabIndex?: number }) {
   return <div tabIndex={tabIndex} className={cn("rounded-xl border border-line bg-surface", className)}>{children}</div>;
@@ -72,11 +73,12 @@ export function EmptyState({ emoji = "🧺", title, hint, action }: { emoji?: st
 
 export function Stat({ label, value, hint, tone }: { label: string; value: ReactNode; hint?: ReactNode; tone?: "ok" | "warn" | "bad" }) {
   return (
-    <Card className="px-4 py-3.5">
-      <div className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">{label}</div>
-      <div className={cn("mt-1.5 text-[26px] font-semibold leading-none tabular-nums tracking-tight", tone === "warn" && "text-warn", tone === "bad" && "text-bad", tone === "ok" && "text-ok")}>{value}</div>
-      {hint && <div className="mt-1 text-xs text-muted">{hint}</div>}
-    </Card>
+    <div className="relative overflow-hidden rounded-xl border border-line bg-surface px-4 py-3.5 pl-5">
+      <span aria-hidden className={cn("absolute inset-y-0 left-0 w-1.5", tone === "bad" ? "bg-bad" : tone === "warn" ? "bg-sun" : tone === "ok" ? "bg-ok" : "bg-accent")} />
+      <div className="text-xs font-semibold text-muted">{label}</div>
+      <div className={cn("mt-1.5 font-display text-[32px] leading-none tabular-nums", tone === "warn" && "text-warn", tone === "bad" && "text-bad", tone === "ok" && "text-ok")}>{value}</div>
+      {hint && <div className="mt-1.5 text-xs text-muted">{hint}</div>}
+    </div>
   );
 }
 
@@ -155,5 +157,36 @@ export function Breadcrumbs({ items }: { items: { label: string; href?: string }
           </li>))}
       </ol>
     </nav>
+  );
+}
+
+/** Maker colour bands, in order. Fixed fills (see .field-*), so contrast holds in both themes. */
+export const STALL_BANDS = ["field-peacock", "field-sun", "field-gulabi", "field-ink"] as const;
+
+/** A customer-facing "ticket": a 2px ink frame with a coloured stall band on top. Use `index` to cycle the band colour. */
+export function Ticket({ index = 0, title, sub, right, children, className }: { index?: number; title: ReactNode; sub?: ReactNode; right?: ReactNode; children?: ReactNode; className?: string }) {
+  return (
+    <div className={cn("overflow-hidden rounded-xl border-2 border-ink bg-surface", className)}>
+      <div className={cn("flex items-center justify-between gap-3 px-5 py-3", STALL_BANDS[index % STALL_BANDS.length])}>
+        <div className="min-w-0"><div className="font-display text-xl leading-tight">{title}</div>{sub && <div className="text-xs font-semibold">{sub}</div>}</div>
+        {right && <span className="shrink-0 rounded-full bg-surface px-2.5 py-1 text-fg">{right}</span>}
+      </div>
+      {children && <div className="space-y-5 p-5">{children}</div>}
+    </div>
+  );
+}
+
+/** Placed, Accepted, Packed, Shipped, Delivered as a route: finished stops are peacock, the current stop is mango. */
+export function OrderProgress({ steps, current, label }: { steps: { key: string; label: string }[]; current: number; label: string }) {
+  return (
+    <ol className="flex items-start" aria-label={label}>
+      {steps.map((st, i) => (
+        <li key={st.key} aria-current={i === current ? "step" : undefined} className="relative flex flex-1 flex-col items-center gap-1.5 text-center text-xs">
+          {i > 0 && <span aria-hidden className={cn("absolute right-1/2 top-[13px] h-1 w-full -translate-y-1/2", i <= current ? "bg-accent" : "bg-line")} />}
+          <span className={cn("relative grid size-7 place-items-center rounded-full border-2", i < current && "border-accent bg-accent text-accent-fg", i === current && "border-ink bg-sun text-sun-fg ring-4 ring-sun/40", i > current && "border-line bg-surface text-line")}>{i <= current ? <CheckCircle2 className="size-4" aria-hidden /> : <Circle className="size-3" aria-hidden />}</span>
+          <span className={cn("capitalize", i <= current ? "font-semibold" : "text-muted")}>{st.label}</span>
+        </li>
+      ))}
+    </ol>
   );
 }

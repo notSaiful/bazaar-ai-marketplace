@@ -1,39 +1,37 @@
-# DESIGN SYSTEM: "Paper & Ink" (2026-11-29)
+# DESIGN SYSTEM: "Market Stall" (2026-11-29)
 
-One identity across the storefront, seller workspace, admin and Growth Studio. Tokens live in `src/app/globals.css`; components in `src/components/ui.tsx` and `src/components/seller/*`.
+Replaces "Paper & Ink". Why and how it was chosen: `docs/DESIGN_RESEARCH.md` (three directions on a Claude Design canvas, scored, B chosen). Tokens live in `src/app/globals.css`; components in `src/components/ui.tsx`, `src/components/checkout.tsx` and `src/components/seller/*`.
 
-## Brand
-Name: **Bazaar** (wordmark in Fraunces, the lamp mark beside it). "Bazaar AI" is not used in the interface; the AI assistant is described by what it does. (The Vercel project is still named `vendora-marketplace`; that is infrastructure, not interface.)
+## Idea
+An Indian bazaar, not a Western boutique. Colour-blocked stalls, an awning stripe, arch (mehrab) photo frames, rotated hand-painted price tags, pill controls, big Rozha One headlines. **Two registers, one token set:**
+- **Stall** (customer pages): loud. White ground, coloured fields, arches, awning.
+- **Counter** (seller and admin, `body.counter`): calm. Lilac-grey ground so white panels read as panels, an always-dark ink rail with a mango active pill, compact tables, colour only for state and the one main action.
 
 ## Colour
-A warm ivory ground, near-black ink, one vermilion accent (kumkum) for sale, new and attention, a turmeric highlight for rating stars only, indigo for links.
-
 | Token | Light | Dark | Use |
 |---|---|---|---|
-| `--bg` / `--surface` / `--surface-2` | #f7f3ec / #fffdf9 / #efe8dc | #14110e / #1c1814 / #26211b | page, cards, wells |
-| `--fg` / `--muted` | #1b1612 / #6b6155 | #f3ece1 / #a39887 | text |
-| `--border` | #e2d9ca | #322b23 | hairlines |
-| `--accent` (primary buttons) | #1b1612 | #f3ece1 | ink buttons |
-| `--pop` / `--pop-fg` | #b5361c / #ffffff | #ec6a4a / #14110e | discounts, eyebrows, hover emphasis; `--pop-fg` is the text colour on a `--pop` fill |
-| `--sun` | #e9a23b | #f0b559 | decorative star glyphs only (never text) |
-| `--link`, `--ok`, `--warn`, `--bad` | #2f4a8a, #386a1d, #a8530a, #b42318 | #8fa8e8, #8cc66a, #f0b45a, #f2877b | links and status |
+| `--bg` / `--surface` / `--surface-2` | #ffffff / #ffffff / #f4f1f8 | #15111c / #1d1726 / #272031 | page, panels, wells |
+| `.counter` overrides | bg #f4f1f8, surface-2 #ebe6f2 | bg #110d17 | seller and admin ground |
+| `--fg` / `--muted` / `--border` | #1a1523 / #5a5163 / #e3deea | #f4f1f8 / #b3a9c2 / #382f45 | text, hairlines |
+| `--accent` (peacock) | #0b6e6e, text on it #fff (6.05:1) | #4fd1c5, text #0f1a1a | primary action, links, selected |
+| `--pop` (gulabi) | #d01f68, #fff on it (5.15:1) | #ff7aa8, ink on it (7.3:1) | sale, cart count, attention |
+| `--sun` (mango) | #ffb000, ink on it (9.75:1) | same | highlight, price tags, awning, secondary CTA |
+| `--ink` | #1a1523 | #f4f1f8 | 2px frames, outline buttons |
+| `--ok` / `--warn` / `--bad` | #1d6b2f / #8f4a00 / #b42318 | #7fd49a / #ffc266 / #ff8d84 | status |
+| `.field-peacock / -gulabi / -sun / -ink` | fixed fills (#0b6e6e, #d01f68, #ffb000, #1a1523) with fixed text | `.field-ink` lifts to #261d33 | colour blocks that keep their contrast in both themes |
 
-Measured contrast (WCAG 2.2): ink on paper 16.2:1, muted on paper 5.5:1, muted on surface-2 5.0:1, vermilion on paper 5.4:1, link 7.7:1, ok 5.9:1, warn 4.9:1, bad 5.9:1, white on the vermilion badge 6.0:1. Dark: dark ink on the lighter vermilion badge 6.0:1 (white there would be only 3.1:1, which Lighthouse caught). Dark: ink 16.0:1, muted 6.6:1, vermilion 6.0:1, status colours 7.6:1 to 10.2:1. All text pairings pass AA (4.5:1).
+## Type
+Display **Rozha One** (one weight, Latin + Devanagari; `h1`, `.font-display`, prices on tags, bill totals, KPI numerals). Body and UI **Mukta** 400 to 800 (Latin + Devanagari). `font-synthesis: none` and `font-weight: 400 !important` on display so no utility fakes a bold. Both via `next/font/google`, self-hosted with `swap`.
 
-## Typography
-Display: **Fraunces** (variable, optical size), titles and editorial headings only (`h1`, `.font-display`). Body and UI: **Instrument Sans**. Both are open-licence (SIL OFL), self-hosted by `next/font` with `font-display: swap` and size-adjusted fallbacks; only the Latin subset is loaded. Devanagari falls back to the system face. Numerals are tabular in tables. Scale: eyebrow 11px/0.2em caps, body 14 to 16px, section titles 30 to 36px, hero 46 to 84px.
-
-## Shape, spacing, elevation
-Radius is deliberately tight (`lg` 8px, `xl` 10px, `2xl` 14px) so interfaces read as editorial and tool-like, not as stacks of pillows. Images use `lg` with a hairline inset ring. Elevation is almost absent: hairlines (`border-line`), one soft shadow only on lifted overlays. Page rhythm: 64 to 96px between homepage sections, 24px inside workspaces.
-
-## Imagery
-4:5 crops for craft photography; contained on paper for studio shots on white; one hairline ring on every frame; maker mosaics of three photographs; no emoji as a visual language (emoji remain only as the small glyph inside empty-state rings).
-
-## Motion
-Purposeful and short (150 to 700ms, ease-out). CSS: rise-in of hero text, scroll reveal, hover zoom. Motion library: product-gallery crossfade. Everything is disabled under `prefers-reduced-motion`.
+## Shape and motifs
+Controls are pills (`rounded-full`); panels `rounded-xl` with a 2px ink frame on customer pages and a 1px line in the counter; arches (`.arch`) for hero and craft photographs; `.awning` mango stripe on the header, cart drawer, pay card and story band; `.tag` rotated price tag.
 
 ## Components
-Existing and restyled by tokens: Button (`btn`), Card, Badge, StatusPill, Stat, EmptyState, PageHeader, SplitBreakdown, Skeleton, ProductCard, cart drawer, header, footer. New this session: `Breadcrumbs`, `ProductGallery`, `VariantBuyBox`, dense order and product tables, `Field`, `ProductForm`, `MediaManager`, `VariantsEditor` (card per variant on phones), `PublishPanel`, `ConfirmButton`, `ShopSwitcher`, `Thumb`, `useSubmit` (forms that keep what was typed). The system is hand-built on Tailwind 4 and the tokens above; shadcn/ui was **not** adopted (the existing components already cover the need, and adding a second component library mid-redesign would have split the system).
+`btn` (primary peacock, secondary mango, outline 2px ink), `Card`, `Ticket` (stall-band card), `OrderProgress` (route of stops: done peacock, current mango), `CheckoutSteps` (Basket, Address, Pay, Done), `Bill` (per-maker lines, free delivery, total), `Stat` (left colour bar, Rozha numeral), `StatusPill`, `Badge`, `EmptyState`, `PageHeader`, `SearchBox` (pill with mango AI button), rail `SideNav`.
 
-## Responsive rules
-Horizontal strips (craft tiles, new arrivals) scroll inside themselves and are positioned (`relative`) so visually-hidden labels cannot widen the page. Tables show fewer columns on small screens and move the dropped detail under the first cell. Fieldsets that contain tables use `min-w-0`. Every route is checked for horizontal overflow at 390px by `npm run preview:check` and the journeys.
+## Rules
+- No colour carries meaning alone: status always has text.
+- Every fill/text pair is in the table above and passes AA; new pairs must be added here with a ratio.
+- Hindi is set in the same faces; Devanagari glyphs come from the font, not a fallback.
+- Motion is short and removed under `prefers-reduced-motion`.
+- Demo mode is labelled; real accounts never show sample data.

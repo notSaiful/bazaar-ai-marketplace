@@ -5,6 +5,7 @@ import { Loader2 } from "lucide-react";
 import { useCart } from "./cart";
 import { btn } from "./ui";
 import { useT } from "./lang";
+import { CheckoutSteps } from "./checkout";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
@@ -49,12 +50,18 @@ export function PayPanel({ groupId, total, sellers, razorpay }: { groupId: strin
     if (outcome === "success" && r.ok && !j.error) done(); else setFailed(true);
   }
   return (
-    <div className="mx-auto max-w-md space-y-6 text-center">
-      <div><div className="text-sm text-muted">{t("checkout.pay.youPay")}</div><div className="text-5xl font-semibold tabular-nums">{formatINR(total)}</div></div>
-      <ul className="space-y-1 text-sm text-muted">{sellers.map((s) => <li key={s.name} className="flex justify-between"><span>{s.name}</span><span className="tabular-nums">{formatINR(s.amount)}</span></li>)}</ul>
-      {failed && <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{t("checkout.pay.failed")}</p>}
-      <button disabled={busy} onClick={() => pay("success")} className={cn(btn("primary", "lg"), "w-full")}>{busy && <Loader2 className="size-4 animate-spin" />} {t("checkout.pay.payAmount", { amount: formatINR(total) })}</button>
-      <p className="text-xs text-muted">{razorpay ? t("checkout.pay.razorpayTest") : t("checkout.pay.mockNote")}{!razorpay && <> <button disabled={busy} onClick={() => pay("failure")} className="underline hover:text-fg">{t("checkout.pay.simulateFailure")}</button></>}</p>
+    <div className="space-y-8">
+      <CheckoutSteps current={2} />
+      <div className="field-ink mx-auto max-w-xl overflow-hidden rounded-xl border-2 border-ink">
+        <div className="awning h-3" aria-hidden />
+        <div className="space-y-6 p-6 sm:p-8">
+          <div><div className="text-sm font-semibold text-white/80">{t("checkout.pay.youPay")}</div><div className="font-display text-6xl tabular-nums text-sun">{formatINR(total)}</div></div>
+          <ul className="divide-y divide-white/20 border-y border-white/20 text-sm">{sellers.map((s) => <li key={s.name} className="flex justify-between py-2.5"><span>{s.name}</span><span className="tabular-nums">{formatINR(s.amount)}</span></li>)}</ul>
+          {failed && <p role="alert" className="rounded-lg bg-white px-3 py-2 text-sm font-semibold text-bad">{t("checkout.pay.failed")}</p>}
+          <button disabled={busy} onClick={() => pay("success")} className={cn(btn("secondary", "lg"), "w-full")}>{busy && <Loader2 className="size-4 animate-spin" />} {t("checkout.pay.payAmount", { amount: formatINR(total) })}</button>
+          <p className="text-xs text-white/75">{razorpay ? t("checkout.pay.razorpayTest") : t("checkout.pay.mockNote")}{!razorpay && <> <button disabled={busy} onClick={() => pay("failure")} className="underline hover:text-white">{t("checkout.pay.simulateFailure")}</button></>}</p>
+        </div>
+      </div>
     </div>
   );
 }

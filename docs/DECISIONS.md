@@ -92,3 +92,9 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 
 **D-41 Lighthouse is a gate, not a trophy.** It caught a real dark-theme contrast failure (white on the lighter vermilion, 3.1:1) that the light-theme contrast table missed, and an entrance animation delaying the largest image by ~850 ms. Both fixed; accessibility is 100 on the homepage, a product page and a category page.
 
+
+**D-42 "Market Stall" replaces "Paper & Ink".** The owner judged Paper & Ink ordinary. Three directions were built as full artboards on a Claude Design canvas (A Indigo Edit, B Market Stall, C Commerce OS), scored on seven criteria, and B was chosen without consultation (31 vs 26 vs 22), with C's pane structure and density kept for seller and admin. Rationale, rejected ideas and the honest list of sources that could not be fetched are in docs/DESIGN_RESEARCH.md.
+
+**D-43 One token set, two registers.** Customer pages ("Stall") are colour-blocked; seller and admin ("Counter", `body.counter`) use the same palette and type but a lilac ground, a dark rail and compact tables, so the product feels like one brand without making work screens loud.
+
+**D-44 Cart, checkout, pay and order tracking are one journey.** A four-step indicator (Basket, Address, Pay, Done) runs through all four pages; the bill panel shows each maker's subtotal, free delivery and one total and stays beside the form; each maker is a coloured stall band; order progress is a route of stops. The bill takes its data from its parent so the page still prices the cart once (an e2e check caps price calls).

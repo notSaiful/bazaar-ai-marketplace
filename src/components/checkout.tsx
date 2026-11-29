@@ -2,25 +2,67 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Loader2 } from "lucide-react";
-import { CartLines, useCart, usePricedCart } from "./cart";
+import { Check, Loader2 } from "lucide-react";
+import { CartLines, useCart, usePricedCart, type PricedCartDTO } from "./cart";
 import { btn, inputCls, Skeleton } from "./ui";
 import { useT } from "./lang";
 import { formatINR } from "@/lib/money";
 import { cn } from "@/lib/utils";
 
+/** Basket, Address, Pay, Done: where you are in the purchase. Steps before the current one are marked done. */
+export function CheckoutSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
+  const t = useT();
+  const steps = ["checkout.step.cart", "checkout.step.address", "checkout.step.pay", "checkout.step.done"];
+  return (
+    <nav aria-label={t("checkout.steps.aria")} className="max-w-2xl">
+      <ol className="flex items-center gap-2">
+        {steps.map((k, i) => (
+          <li key={k} aria-current={i === current ? "step" : undefined} className="flex flex-1 items-center gap-2 last:flex-none">
+            <span className={cn("grid size-8 shrink-0 place-items-center rounded-full border-2 text-sm font-bold tabular-nums", i < current && "border-accent bg-accent text-accent-fg", i === current && "border-ink bg-sun text-sun-fg", i > current && "border-line text-muted")}>{i < current ? <Check className="size-4" aria-hidden /> : i + 1}</span>
+            <span className={cn("text-sm font-semibold", i > current && "text-muted", i !== current && "hidden sm:inline")}>{t(k)}</span>
+            {i < steps.length - 1 && <span aria-hidden className={cn("h-0.5 flex-1", i < current ? "bg-accent" : "bg-line")} />}
+          </li>))}
+      </ol>
+    </nav>
+  );
+}
+
+/** The bill: per-maker lines, free delivery, one total. Sticky beside the basket and the address form. */
+export function Bill({ data, action, compactItems }: { data: PricedCartDTO | null; action?: React.ReactNode; compactItems?: boolean }) {
+  const t = useT();
+  if (!data || !data.groups.length) return null;
+  const n = data.groups.length;
+  return (
+    <aside aria-labelledby="bill-h" className="field-ink rounded-xl p-6 lg:sticky lg:top-28">
+      <h2 id="bill-h" className="font-display text-2xl leading-none">{t("checkout.bill")}</h2>
+      <p className="mt-1 text-sm text-white/75">{n > 1 ? t("checkout.bill.makers", { n }) : t("checkout.bill.maker")}</p>
+      {compactItems && (
+        <ul className="mt-4 space-y-2 border-t border-white/20 pt-4">
+          {data.groups.flatMap((g) => g.lines).map((l) => (
+            <li key={`${l.product.id}:${l.variant?.id ?? ""}`} className="flex items-baseline justify-between gap-3 text-sm"><span className="min-w-0 truncate">{l.qty} × {l.product.title}</span><span className="shrink-0 tabular-nums">{formatINR(l.lineTotal)}</span></li>))}
+        </ul>)}
+      <dl className="mt-4 space-y-2 border-t border-white/20 pt-4 text-sm">
+        {data.groups.map((g) => <div key={g.seller.id} className="flex justify-between gap-3"><dt className="min-w-0 truncate text-white/80">{g.seller.name}</dt><dd className="shrink-0 tabular-nums">{formatINR(g.subtotal)}</dd></div>)}
+        <div className="flex justify-between"><dt className="text-white/80">{t("checkout.bill.delivery")}</dt><dd className="font-semibold text-sun">{t("checkout.bill.free")}</dd></div>
+      </dl>
+      <div className="mt-4 flex items-baseline justify-between border-t border-white/20 pt-4"><span className="text-sm font-semibold">{t("checkout.total")}</span><span className="font-display text-4xl tabular-nums text-sun">{formatINR(data.total)}</span></div>
+      {action && <div className="mt-5">{action}</div>}
+      <p className="mt-4 text-xs leading-relaxed text-white/70">{t("checkout.bill.payOnce")}</p>
+    </aside>
+  );
+}
+
 export function CartPageClient() {
   const data = usePricedCart();
   const t = useT();
+  const has = !!data && data.groups.length > 0;
   return (
-    <div className="mx-auto max-w-2xl space-y-8">
-      <CartLines />
-      {data && data.groups.length > 0 && (
-        <div className="flex items-center justify-between border-t border-line pt-6">
-          <div><div className="text-sm text-muted">{t("checkout.total")}</div><div className="text-2xl font-semibold tabular-nums">{formatINR(data.total)}</div></div>
-          <Link href="/checkout" className={btn("primary", "lg")}>{t("checkout.checkout")}</Link>
-        </div>
-      )}
+    <div className="space-y-8">
+      <CheckoutSteps current={0} />
+      <div className={cn("grid items-start gap-8", has && "lg:grid-cols-[1fr_380px]")}>
+        <div className={cn(!has && "mx-auto w-full max-w-2xl")}><CartLines /></div>
+        {has && <Bill data={data} action={<Link href="/checkout" className={cn(btn("secondary", "lg"), "w-full")}>{t("checkout.checkout")}</Link>} />}
+      </div>
     </div>
   );
 }
@@ -52,13 +94,17 @@ export function CheckoutForm({ real = false, defaults, saved = [] }: { real?: bo
 
   if (!data) return <Skeleton className="mx-auto h-80 max-w-xl" />;
   if (!data.groups.length) return <p className="text-center text-muted">{t("checkout.form.cartEmpty")} <Link className="text-accent underline" href="/search">{t("checkout.browse")}</Link></p>;
-  const field = "mb-1 block text-sm text-muted";
+  const field = "mb-1 block text-sm font-semibold";
   const summary = t("checkout.form.summary", {
     items: t(data.count > 1 ? "checkout.form.items.many" : "checkout.form.items.one", { n: data.count }),
     from: t(data.groups.length > 1 ? "checkout.form.fromSellers.many" : "checkout.form.fromSellers.one", { n: data.groups.length }),
   });
   return (
-    <form onSubmit={submit} className="mx-auto max-w-xl space-y-6">
+    <div className="space-y-8">
+    <CheckoutSteps current={1} />
+    <div className="grid items-start gap-8 lg:grid-cols-[1fr_380px]">
+    <form id="checkout-form" onSubmit={submit} className="space-y-6">
+      <h2 className="font-display text-3xl leading-none">{t("checkout.form.deliverTo")}</h2>
       {real && saved.length > 0 && (
         <fieldset><legend className="mb-2 text-sm text-muted">Deliver to</legend>
           <div className="flex flex-wrap gap-2">{saved.map((s, i) => <button type="button" key={i} onClick={() => setA(s)} aria-pressed={a.address === s.address && a.pincode === s.pincode} className={cn("rounded-xl border px-3 py-2 text-left text-sm transition hover:border-accent", a.address === s.address && a.pincode === s.pincode ? "border-accent bg-surface2" : "border-line")}><span className="block font-medium">{s.label ?? "Address"}</span><span className="block text-xs text-muted">{s.address}, {s.city} {s.pincode}</span></button>)}</div>
@@ -75,10 +121,15 @@ export function CheckoutForm({ real = false, defaults, saved = [] }: { real?: bo
       </div>
       {real && <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="saveAddress" defaultChecked={saved.length === 0} /> Save this address for next time</label>}
       {err && <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
-      <div className="space-y-3 border-t border-line pt-6">
+      <div className="space-y-3 lg:hidden">
         <div className="flex justify-between text-sm text-muted"><span>{summary}</span><span className="text-lg font-semibold tabular-nums text-fg">{formatINR(data.total)}</span></div>
         <button disabled={busy || pinBad} className={cn(btn("primary", "lg"), "w-full")}>{busy && <Loader2 className="size-4 animate-spin" />} {t("checkout.form.continue")}</button>
       </div>
     </form>
+    <div className="hidden lg:block">
+      <Bill data={data} compactItems action={<button form="checkout-form" disabled={busy || pinBad} className={cn(btn("secondary", "lg"), "w-full")}>{busy && <Loader2 className="size-4 animate-spin" />} {t("checkout.form.continue")}</button>} />
+    </div>
+    </div>
+    </div>
   );
 }

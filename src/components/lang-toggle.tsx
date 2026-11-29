@@ -12,7 +12,7 @@ export function LangToggle({ lang, compact = false }: { lang: string; compact?: 
   const [pending, start] = useTransition();
   const other = lang === "hi" ? "en" : "hi";
   const flip = () => start(async () => { await fetch("/api/role?lang=" + other, { method: "POST" }); router.refresh(); });
-  if (!compact) return <button className="hover:text-fg" onClick={flip} aria-busy={pending} lang={other}>{t("lang.switchTo")}</button>;
+  if (!compact) return <button className="sys-font hover:text-fg" onClick={flip} aria-busy={pending} lang={other}>{t("lang.switchTo")}</button>;
   return (
     <button
       onClick={flip}
@@ -20,10 +20,10 @@ export function LangToggle({ lang, compact = false }: { lang: string; compact?: 
       aria-busy={pending}
       aria-label={t("lang.switchLabel")}
       title={t("lang.switchLabel")}
-      className={cn("flex h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-sm font-medium transition hover:bg-surface2", pending && "opacity-60")}
+      className={cn("flex h-10 items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3 text-sm font-semibold transition hover:bg-sun hover:text-sun-fg", pending && "opacity-60")}
     >
       <Languages className="size-4" aria-hidden />
-      <span lang={other}>{lang === "hi" ? "EN" : "हिं"}</span>
+      <span lang={other} className="sys-font">{lang === "hi" ? "EN" : "हिं"}</span>
     </button>
   );
 }

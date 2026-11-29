@@ -90,6 +90,9 @@ function usePriced(lines: CartLine[]) {
   return empty ? EMPTY_PRICED : data;
 }
 
+/** Each maker is a stall with its own colour band. Fixed fills so contrast is the same in both themes. */
+const STALL = ["field-peacock", "field-sun", "field-gulabi", "field-ink"];
+
 export function CartLines({ compact = false }: { compact?: boolean }) {
   const { setQty, remove, lines } = useCart();
   const data = usePricedCart();
@@ -107,23 +110,23 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
   return (
     <div className="space-y-5">
       {data.issues.map((i) => <p key={i} className="rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">{i}</p>)}
-      {data.groups.map((g) => (
-        <section key={g.seller.id} aria-label={t("checkout.cart.itemsFrom", { name: g.seller.name })} className="rounded-xl border border-line">
-          <header className="flex items-center justify-between border-b border-line px-3 py-2 text-sm">
-            <span className="font-semibold">{g.seller.name} <span className="font-normal text-muted">· {g.seller.city}</span></span>
-            <span className="text-xs text-muted">{t("checkout.cart.arrives", { eta: lang === "hi" && g.etaAt ? ETA_HI.format(new Date(g.etaAt)) : g.eta })}</span>
+      {data.groups.map((g, gi) => (
+        <section key={g.seller.id} aria-label={t("checkout.cart.itemsFrom", { name: g.seller.name })} className="overflow-hidden rounded-xl border-2 border-ink">
+          <header className={cn("flex flex-wrap items-center justify-between gap-x-3 px-3.5 py-2.5 text-sm", STALL[gi % STALL.length])}>
+            <span className="font-display text-lg leading-tight">{g.seller.name} <span className="font-sans text-sm">· {g.seller.city}</span></span>
+            <span className="text-xs font-semibold">{t("checkout.cart.arrives", { eta: lang === "hi" && g.etaAt ? ETA_HI.format(new Date(g.etaAt)) : g.eta })}</span>
           </header>
           <ul className="divide-y divide-line">
             {g.lines.map((l) => (
               <li key={`${l.product.id}:${l.variant?.id ?? ""}`} className="flex gap-3 p-3">
-                <div className={cn("shrink-0 overflow-hidden rounded-lg", compact ? "size-14" : "size-20")}><ProductArt src={artUrl(l.product)} alt="" sizes="64px" /></div>
+                <div className={cn("shrink-0 overflow-hidden rounded-xl", compact ? "size-14" : "size-24")}><ProductArt src={artUrl(l.product)} alt="" sizes="96px" /></div>
                 <div className="min-w-0 flex-1">
-                  <Link href={`/product/${l.product.id}`} className="line-clamp-2 text-sm font-medium hover:underline">{title(l.product)}</Link>
+                  <Link href={`/product/${l.product.id}`} className="line-clamp-2 text-[15px] font-semibold leading-snug hover:underline">{title(l.product)}</Link>
                   {l.variant && <div className="text-xs text-muted">{l.variant.label}</div>}
                   <div className="mt-0.5 text-sm tabular-nums text-muted">{formatINR(l.product.price)}</div>
                   {l.issue && <div className="text-xs text-warn">{l.issue}</div>}
                   <div className="mt-2 flex items-center gap-2">
-                    <div className="flex items-center rounded-lg border border-line">
+                    <div className="flex items-center rounded-full border-2 border-ink">
                       <button aria-label={t("checkout.cart.decrease")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty <= 1} onClick={() => setQty(l.product.id, l.qty - 1, l.variant?.id)}><Minus className="size-3.5" /></button>
                       <span className="w-8 text-center text-sm tabular-nums" aria-live="polite">{l.qty}</span>
                       <button aria-label={t("checkout.cart.increase")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty >= l.product.stock} onClick={() => setQty(l.product.id, l.qty + 1, l.variant?.id)}><Plus className="size-3.5" /></button>
@@ -134,7 +137,7 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
                     </button>
                   </div>
                 </div>
-                <div className="text-sm font-semibold tabular-nums">{formatINR(l.lineTotal)}</div>
+                <div className="font-display text-lg tabular-nums">{formatINR(l.lineTotal)}</div>
               </li>
             ))}
           </ul>
@@ -190,9 +193,9 @@ export function CartButton() {
   const { count, setOpen } = useCart();
   const t = useT();
   return (
-    <button data-cart-target onClick={() => setOpen(true)} aria-label={t("checkout.cart.open", { n: count })} className="relative grid size-9 place-items-center rounded-lg border border-line bg-surface transition hover:bg-surface2">
+    <button data-cart-target onClick={() => setOpen(true)} aria-label={t("checkout.cart.open", { n: count })} className="relative grid size-10 place-items-center rounded-full border-2 border-ink bg-surface transition hover:bg-sun hover:text-sun-fg">
       <ShoppingBag className="size-5" />
-      {count > 0 && <span className="absolute -right-1.5 -top-1.5 grid min-w-5 place-items-center rounded-full bg-accent px-1 text-[11px] font-bold text-accent-fg">{count}</span>}
+      {count > 0 && <span className="absolute -right-2 -top-2 grid min-w-5 place-items-center rounded-full bg-pop px-1 text-[11px] font-bold text-pop-fg">{count}</span>}
     </button>
   );
 }
@@ -213,16 +216,17 @@ export function CartDrawer() {
             {open && (
         <div className="fixed inset-0 z-[60]" role="dialog" aria-modal="true" aria-label={t("checkout.cart.dialog")}>
           <div className="absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <aside className="pop absolute right-0 top-0 flex h-full w-full max-w-md flex-col bg-bg shadow-2xl">
-            <header className="flex items-center justify-between border-b border-line p-4">
-              <h2 className="text-lg font-semibold">{t("nav.cart")}</h2>
-              <button aria-label={t("checkout.cart.close")} onClick={() => setOpen(false)} className="grid size-9 place-items-center rounded-lg hover:bg-surface2"><X className="size-5" /></button>
+          <aside className="pop absolute right-0 top-0 flex h-full w-full max-w-md flex-col border-l-2 border-ink bg-bg shadow-2xl">
+            <div className="awning h-2 shrink-0" aria-hidden />
+            <header className="flex items-center justify-between border-b-2 border-ink p-4">
+              <h2 className="font-display text-2xl leading-none">{t("nav.cart")}</h2>
+              <button aria-label={t("checkout.cart.close")} onClick={() => setOpen(false)} className="grid size-10 place-items-center rounded-full border-2 border-ink hover:bg-sun hover:text-sun-fg"><X className="size-5" /></button>
             </header>
             <div className="flex-1 overflow-y-auto p-4"><CartLines compact /></div>
             {lines.length > 0 && data && data.groups.length > 0 && (
-              <footer className="space-y-3 border-t border-line p-4">
-                <div className="flex justify-between text-base font-semibold"><span>{t("checkout.total")}</span><span className="tabular-nums">{formatINR(data.total)}</span></div>
-                <Link href="/checkout" onClick={() => setOpen(false)} className={cn(btn("primary", "lg"), "w-full")}>{t("checkout.checkout")}</Link>
+              <footer className="space-y-3 border-t-2 border-ink bg-surface2 p-4">
+                <div className="flex items-baseline justify-between"><span className="text-sm font-semibold">{t("checkout.total")}</span><span className="font-display text-3xl tabular-nums">{formatINR(data.total)}</span></div>
+                <Link href="/checkout" onClick={() => setOpen(false)} className={cn(btn("secondary", "lg"), "w-full")}>{t("checkout.checkout")}</Link>
               </footer>
             )}
           </aside>

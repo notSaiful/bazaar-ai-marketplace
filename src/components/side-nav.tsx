@@ -29,8 +29,8 @@ function NavLink({ href, label, icon: Icon, exact, onNav }: Item & { onNav?: () 
       onClick={onNav}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "group flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm transition-colors",
-        active ? "bg-surface2 font-medium text-fg" : "text-muted hover:bg-surface2 hover:text-fg",
+        "group flex h-10 items-center gap-2.5 rounded-full px-3 text-sm transition-colors",
+        active ? "bg-sun font-bold text-sun-fg" : "font-medium text-white/80 hover:bg-white/10 hover:text-white",
       )}
     >
       <Icon className="size-4 shrink-0" />
@@ -42,7 +42,7 @@ function NavLink({ href, label, icon: Icon, exact, onNav }: Item & { onNav?: () 
 function Group({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div className="space-y-1">
-      <p className="px-2.5 pb-1 text-xs font-medium text-muted">{title}</p>
+      <p className="px-3 pb-1 text-xs font-semibold tracking-wide text-white/60">{title}</p>
       {children}
     </div>
   );
@@ -80,13 +80,13 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
           ];
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto px-3 py-4">
+    <div className="rail flex h-full flex-col gap-6 overflow-y-auto px-3 py-4">
       {/* Brand / status card */}
-      <Link href="/" onClick={onNav} className="flex items-center gap-3 rounded-[10px] border border-line bg-surface p-3 transition hover:bg-surface2">
+      <Link href="/" onClick={onNav} className="flex items-center gap-3 rounded-xl border border-white/20 bg-white/5 p-3 transition hover:bg-white/10">
         <LogoMark className="size-10" />
         <span className="min-w-0">
-          <span className="block text-sm font-semibold tracking-tight">Bazaar</span>
-          <span className="flex items-center gap-1.5 text-xs text-muted">
+          <span className="font-display block text-xl leading-none">Bazaar</span>
+          <span className="mt-1 flex items-center gap-1.5 text-xs text-white/70">
             <span className="status-dot" aria-hidden /> {t("nav.productsLive", { n: d.live })}
           </span>
         </span>
@@ -126,19 +126,19 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
 
       <Group title={t("nav.resources")}>
         <NavLink href="/credits" label={t("nav.photoCredits")} icon={ImageIcon} onNav={onNav} />
-        <a href="/.well-known/ucp" onClick={onNav} className="flex h-9 items-center gap-2.5 rounded-lg px-2.5 text-sm text-muted transition-colors hover:bg-surface2 hover:text-fg">
+        <a href="/.well-known/ucp" onClick={onNav} className="flex h-10 items-center gap-2.5 rounded-full px-3 text-sm font-medium text-white/80 transition-colors hover:bg-white/10 hover:text-white">
           <Bot className="size-4" /> {t("nav.forAgents")}
         </a>
       </Group>
 
       {/* Account card */}
-      <Link href="/account" onClick={onNav} className="group mt-auto flex items-center gap-3 rounded-[10px] border border-line p-2.5 transition hover:bg-surface2">
-        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-surface2 text-xs font-semibold">{d.account.initials}</span>
+      <Link href="/account" onClick={onNav} className="group mt-auto flex items-center gap-3 rounded-xl border border-white/20 p-2.5 transition hover:bg-white/10">
+        <span className="grid size-8 shrink-0 place-items-center rounded-full bg-sun text-xs font-bold text-sun-fg">{d.account.initials}</span>
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm font-medium">{d.account.name}</span>
-          <span className="block text-xs capitalize text-muted">{lang === "hi" ? t(`role.name.${d.role}`) : d.role}</span>
+          <span className="block text-xs capitalize text-white/70">{lang === "hi" ? t(`role.name.${d.role}`) : d.role}</span>
         </span>
-        <Settings className="size-4 text-muted transition group-hover:rotate-45 group-hover:text-fg" />
+        <Settings className="size-4 text-white/70 transition group-hover:rotate-45 group-hover:text-white" />
       </Link>
     </div>
   );
@@ -147,7 +147,7 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
 export function SideNav({ d }: { d: SideNavData }) {
   const t = useT();
   return (
-    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 border-r border-line bg-bg lg:block" aria-label={t("nav.sidebar")}>
+    <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 bg-[#1a1523] lg:block" aria-label={t("nav.sidebar")}>
       <SideNavBody d={d} />
     </aside>
   );
@@ -174,8 +174,8 @@ export function MobileNav({ d }: { d: SideNavData }) {
       {open && (
         <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true" aria-label={t("nav.menu")}>
           <button aria-label={t("nav.closeMenu")} className="fade-in absolute inset-0 bg-black/40" onClick={() => setOpen(false)} />
-          <div className="slide-in-left absolute inset-y-0 left-0 w-72 max-w-[85vw] border-r border-line bg-bg">
-            <button aria-label={t("nav.closeMenu")} onClick={() => setOpen(false)} className="absolute right-3 top-5 grid size-8 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-fg"><X className="size-4" /></button>
+          <div className="slide-in-left absolute inset-y-0 left-0 w-72 max-w-[85vw] bg-[#1a1523]">
+            <button aria-label={t("nav.closeMenu")} onClick={() => setOpen(false)} className="absolute right-3 top-5 z-10 grid size-8 place-items-center rounded-full text-white/80 hover:bg-white/10 hover:text-white"><X className="size-4" /></button>
             <SideNavBody d={d} onNav={() => setOpen(false)} />
           </div>
         </div>

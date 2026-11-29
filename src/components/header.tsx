@@ -22,15 +22,16 @@ export async function Header() {
   const shop = s.role === "customer";
   const sellers = db().sellers.map((x) => ({ id: x.id, name: x.name }));
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-bg/80 backdrop-blur-xl">
+    <header className="sticky top-0 z-30 border-b-2 border-ink bg-bg/95 backdrop-blur-xl">
+      {shop && <div className="awning h-2" aria-hidden />}
       <div className="flex min-h-16 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 sm:px-6">
         {!shop && <Suspense><MobileNav d={sideNavData(s)} /></Suspense>}
         <Link href="/" aria-label="Bazaar, home" className={`flex items-center gap-2.5 ${shop ? "" : "lg:hidden"}`}>
-          {shop && <LogoMark className="size-8" />}<span className="font-display text-[22px] font-medium leading-none tracking-tight">Bazaar</span>
+          {shop && <LogoMark className="size-8" />}<span className="font-display text-[28px] leading-none">Bazaar</span>
         </Link>
         {shop && (
-          <nav aria-label="Primary" className="ml-2 hidden items-center gap-5 text-sm lg:flex">
-            {[["/search", "Shop", "Shop"], ["/#collections", "Collections", "संग्रह"], ["/#makers", "Makers", "कारीगर"]].map(([href, en, hin]) => <Link key={href} href={href} className="text-muted transition hover:text-fg">{s.lang === "hi" ? hin : en}</Link>)}
+          <nav aria-label="Primary" className="ml-2 hidden items-center gap-1 text-[15px] font-semibold lg:flex">
+            {[["/search", "Shop", "Shop"], ["/#collections", "Collections", "संग्रह"], ["/#makers", "Makers", "कारीगर"]].map(([href, en, hin]) => <Link key={href} href={href} className="rounded-full px-3.5 py-1.5 transition hover:bg-sun hover:text-sun-fg">{s.lang === "hi" ? hin : en}</Link>)}
           </nav>
         )}
         {shop ? (
@@ -46,12 +47,12 @@ export async function Header() {
             <AccountMenu name={accountName(s.role, s.sellerId)} role={s.role} ordersLabel={t("nav.myOrders", s.lang)} />
           </div>
           {shop && (
-            <Link href="/samples" data-tour="samples" className="hidden h-9 items-center gap-1.5 rounded-lg border border-line bg-surface px-2.5 text-sm font-medium transition hover:bg-surface2 md:flex">
+            <Link href="/samples" data-tour="samples" className="hidden h-9 items-center gap-1.5 rounded-full border-2 border-ink bg-surface px-3 text-sm font-semibold transition hover:bg-sun hover:text-sun-fg md:flex">
               <Clapperboard className="size-4" aria-hidden />{t("samples.tab", s.lang)}
             </Link>
           )}
           {shop && (
-            <Link href="/wishlist" aria-label={t("nav.wishlist", s.lang)} className="relative hidden size-9 place-items-center rounded-lg border border-line bg-surface transition hover:bg-surface2 md:grid">
+            <Link href="/wishlist" aria-label={t("nav.wishlist", s.lang)} className="relative hidden size-10 place-items-center rounded-full border-2 border-ink bg-surface transition hover:bg-sun hover:text-sun-fg md:grid">
               <Heart className="size-4" /><WishlistCount />
             </Link>
           )}

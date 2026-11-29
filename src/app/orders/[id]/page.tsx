@@ -1,14 +1,15 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { CheckCircle2, Circle, PartyPopper } from "lucide-react";
+import { PartyPopper } from "lucide-react";
 import { buyerGroupView } from "@/lib/buyer-views";
 import { getSession } from "@/lib/session";
 import { formatINR } from "@/lib/money";
 import { fmtDate, fmtDateTime, t } from "@/lib/i18n";
-import { shortDate, shortId, cn } from "@/lib/utils";
-import { Card, PageHeader, StatusPill } from "@/components/ui";
+import { shortDate, shortId } from "@/lib/utils";
+import { OrderProgress, PageHeader, StatusPill, Ticket } from "@/components/ui";
 import { OrderPoller } from "@/components/order-poller";
+import { CheckoutSteps } from "@/components/checkout";
 import type { OrderStatus } from "@/lib/types";
 
 const STEPS: OrderStatus[] = ["placed", "accepted", "packed", "shipped", "delivered"];
@@ -31,34 +32,27 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
   return (
     <div className="space-y-8">
       <OrderPoller />
+      {paid && <CheckoutSteps current={3} />}
       {paid && (
-        <div className="pop flex items-center gap-3 rounded-2xl border border-ok/40 bg-ok/10 p-4"><PartyPopper className="size-6 text-ok" /><div><div className="font-semibold">{t("checkout.order.paid", lang, { amount: formatINR(g.total) })}</div><div className="text-sm text-muted">{t(orders.length > 1 ? "checkout.order.perSeller.many" : "checkout.order.perSeller.one", lang, { n: orders.length })}</div></div></div>
+        <div className="pop field-sun relative overflow-hidden rounded-xl border-2 border-ink p-5 sm:p-6"><div className="flex items-center gap-4"><span className="grid size-14 shrink-0 place-items-center rounded-full bg-ink text-sun"><PartyPopper className="size-7" /></span><div><div className="font-display text-2xl leading-tight sm:text-3xl">{t("checkout.order.paid", lang, { amount: formatINR(g.total) })}</div><div className="mt-1 text-sm font-semibold">{t(orders.length > 1 ? "checkout.order.perSeller.many" : "checkout.order.perSeller.one", lang, { n: orders.length })}</div></div></div></div>
       )}
       <PageHeader title={t("checkout.orders.orderNo", lang, { id: shortId(g.id) })} sub={`${hi ? fmtDate(g.createdAt, lang) : shortDate(g.createdAt)} · ${g.address}, ${g.city} ${g.pincode}`} />
       {g.status !== "paid" && <p className="rounded-xl bg-warn/15 p-3 text-sm text-warn">{t("checkout.order.groupStatus", lang, { status: statusText(g.status) })}</p>}
-      <p className="text-sm"><Link href="/orders" className="text-accent hover:underline">{t("checkout.order.viewAll", lang)}</Link></p>
+      <p className="text-sm font-semibold"><Link href="/orders" className="text-accent underline-offset-4 hover:underline">{t("checkout.order.viewAll", lang)}</Link></p>
       <div className="grid gap-4 lg:grid-cols-2">
-        {orders.map((o) => {
+        {orders.map((o, oi) => {
           const idx = STEPS.indexOf(o.status);
           return (
-            <Card key={o.id} className="space-y-4 p-6">
-              <div className="flex items-center justify-between"><div><div className="font-semibold">{o.sellerName}</div><div className="text-xs text-muted">{t("checkout.order.fromCity", lang, { city: o.sellerCity })}</div></div><StatusPill status={o.status} lang={lang} /></div>
-              <ul className="space-y-1 text-sm">{o.items.map((i) => <li key={i.productId} className="flex justify-between"><span>{i.qty}× <Link href={`/product/${i.productId}`} className="hover:underline">{(hi && i.titleHi) || i.title}</Link></span><span className="tabular-nums">{formatINR(i.lineTotal)}</span></li>)}</ul>
+            <Ticket key={o.id} index={oi} title={o.sellerName} sub={t("checkout.order.fromCity", lang, { city: o.sellerCity })} right={<StatusPill status={o.status} lang={lang} />}>
+              <ul className="space-y-1.5 text-sm">{o.items.map((i) => <li key={i.productId} className="flex justify-between"><span>{i.qty}× <Link href={`/product/${i.productId}`} className="hover:underline">{(hi && i.titleHi) || i.title}</Link></span><span className="tabular-nums">{formatINR(i.lineTotal)}</span></li>)}</ul>
               {["refunded", "cancelled"].includes(o.status) ? (
                 <p className="text-sm text-bad">{o.tracking[o.tracking.length - 1]?.note}</p>
               ) : (
-                <ol className="flex items-center justify-between" aria-label={t("checkout.order.progress", lang)}>
-                  {STEPS.map((st, i) => (
-                    <li key={st} className="flex flex-1 flex-col items-center gap-1 text-center text-[11px]">
-                      {i <= idx ? <CheckCircle2 className="size-5 text-ok" /> : <Circle className="size-5 text-line" />}
-                      <span className={cn("capitalize", i <= idx ? "font-medium" : "text-muted")}>{t(`status.${st}`, lang)}</span>
-                    </li>
-                  ))}
-                </ol>
+                <OrderProgress label={t("checkout.order.progress", lang)} current={idx} steps={STEPS.map((st) => ({ key: st, label: t(`status.${st}`, lang) }))} />
               )}
               <details className="text-xs text-muted"><summary className="cursor-pointer">{t("checkout.order.tracking", lang)}</summary><ul className="mt-1 space-y-0.5">{o.tracking.map((ev, i) => <li key={i}>{hi ? fmtDateTime(ev.at, lang) : new Date(ev.at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "short" })} · {statusText(ev.status)}{ev.note ? ` · ${ev.note}` : ""}</li>)}</ul></details>
               {o.refunded > 0 && <p className="text-sm text-muted">{t("checkout.order.refundedAmt", lang, { amount: formatINR(o.refunded) })}</p>}
-            </Card>
+            </Ticket>
           );
         })}
       </div>

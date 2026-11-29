@@ -8,8 +8,8 @@ import { cn } from "@/lib/utils";
 export function LogoMark({ className, label }: { className?: string; label?: string }) {
   return (
     <svg viewBox="0 0 64 64" className={cn("shrink-0", className)} role={label ? "img" : undefined} aria-label={label} aria-hidden={label ? undefined : true}>
-      <rect width="64" height="64" rx="15" className="fill-accent" />
-      <g className="fill-accent-fg">
+      <rect width="64" height="64" rx="15" className="fill-sun" />
+      <g className="fill-sun-fg">
         <path d="M32 10c4.5 6 7 9.6 7 13.2a7 7 0 0 1-14 0c0-3.6 2.5-7.2 7-13.2z" />
         <path d="M13 34h38c0 9.4-8.5 16-19 16S13 43.4 13 34z" />
         <path d="M49 35l9-4-5 8z" />
