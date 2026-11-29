@@ -7,7 +7,7 @@ import { AddToCart } from "./cart";
  * Phones only: once the main "Add to cart" button scrolls out of view, keep the price and the button
  * pinned just above the tab bar. `targetId` is the id of the main buy box on the page.
  */
-export function StickyBuyBar({ targetId, id, stock, price, title }: { targetId: string; id: string; stock: number; price: string; title: string }) {
+export function StickyBuyBar({ targetId, id, stock, price, title, variantId, disabledLabel }: { targetId: string; id: string; stock: number; price: string; title: string; variantId?: string; disabledLabel?: string }) {
   const [show, setShow] = useState(false);
   useEffect(() => {
     const el = document.getElementById(targetId);
@@ -31,7 +31,7 @@ export function StickyBuyBar({ targetId, id, stock, price, title }: { targetId: 
           <p className="truncate text-xs text-muted">{title}</p>
           <p className="text-base font-semibold tabular-nums">{price}</p>
         </div>
-        <AddToCart id={id} stock={stock} className="h-11 shrink-0 px-5" />
+        <AddToCart id={id} stock={stock} variantId={variantId} disabledLabel={disabledLabel} className="h-11 shrink-0 px-5" />
       </div>
     </div>
   );

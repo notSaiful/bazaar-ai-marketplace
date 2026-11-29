@@ -48,6 +48,8 @@ export const CLIENT_KEYS: readonly string[] = [
   "checkout.browse",
   "checkout.cart.add",
   "checkout.cart.addToCart",
+  "checkout.cart.chooseOptions",
+  "checkout.cart.chooseFirst",
   "checkout.cart.arrives",
   "checkout.cart.close",
   "checkout.cart.decrease",

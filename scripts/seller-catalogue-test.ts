@@ -8,6 +8,8 @@ import { startLocalPostgres } from "./lib/localpg";
 import { withUser } from "../src/lib/db-user";
 import { parseCsv, toCsv, csvCell } from "../src/modules/seller-catalogue/csv";
 import * as M from "../src/modules/seller-catalogue/pg";
+import { postgresCatalogue } from "../src/modules/catalogue/postgres";
+import { pgCheckout, pgMockPay } from "../src/modules/payments/pg";
 
 const results: { name: string; pass: boolean }[] = [];
 const check = (name: string, pass: boolean, detail?: string) => { results.push({ name, pass }); console.log(`${pass ? "PASS" : "FAIL"}  ${name}${detail ? "  " + detail : ""}`); };
@@ -245,6 +247,39 @@ async function main() {
   check("the product list filters by status and search, counts by status, and pages", await (async () => { const live2 = await M.listProducts(pool, claimsO1, vA, { status: "live" }); const s2 = await M.listProducts(pool, claimsO1, vA, { q: "IMP-SH-M-R" }); return live2.rows.every((r) => r.status === "live") && s2.rows.length === 1 && s2.rows[0].title === "Imported Shirt" && (live2.counts.live ?? 0) === live2.total; })());
   check("the editor read returns options, variants, media and readiness for a product; a stranger gets nothing", await (async () => { const e = await M.getProductForEdit(pool, claimsO1, pV); const n = await M.getProductForEdit(pool, cl(o2), pV); return !!e && e.options.length === 2 && e.variants.length >= 1 && Array.isArray(e.issues) && e.product.brand === "" && n === null && (await M.getProductForEdit(pool, claimsO1, "not-a-uuid")) === null; })());
   check("module media helpers: add, assign to a variant, reorder, serve and remove, with ownership enforced", await (async () => { const a = await M.addMedia(pool, claimsO1, pV, PNG("mod1")); if (!a.ok) return false; const vs = (await M.getProductForEdit(pool, claimsO1, pV))!.variants; const asg = await M.assignMediaVariant(pool, claimsO1, a.value, vs[0].id); const f = await M.fetchMedia(pool, claimsO1, a.value); const other = await M.addMedia(pool, cl(o2), pV, PNG("mod2")); const rm = await M.removeMedia(pool, claimsO1, a.value); return asg.ok && f?.content_type === "image/png" && !other.ok && rm.ok && (await M.fetchMedia(pool, claimsO1, a.value)) === null; })());
+
+  /* ================= what shoppers see: catalogue read, variant pricing, real checkout of a variant ================= */
+  const storefront = postgresCatalogue(pool, null);
+  const vp = await storefront.getProduct(pV);
+  check("a shopper's product read carries the options and active variants in the seller's order, with the lowest price as the product price", !!vp && vp.hasVariants === true && vp.options!.map((o) => o.name).join() === "Size,Colour" && vp.variants!.length === 1 && vp.variants![0].label === "M / Indigo" && vp.price === vp.variants![0].price);
+  check("disabled variants are not offered to shoppers, and a draft product's variants are not readable at all", !(vp!.variants!.some((v) => v.id === vSI)) && (await rows(null, "select 1 from product_variants where product_id=$1", [pA])).length === 0 && await (async () => { const d = await save(o1, vA, null, { ...good, title: "Hidden Draft", sku: "HID-1" }); await fn(o1, "seller_variants_save", d, JSON.stringify([{ name: "Size", values: ["S"] }]), JSON.stringify([{ sku: "HID-S", options: { Size: "S" }, stock: 3 }])); return (await storefront.getProduct(d)) === undefined && (await rows(null, "select 1 from product_variants where product_id=$1", [d])).length === 0; })());
+  await fn(o1, "seller_adjust_stock", pV, vMI, "set", 6, "correction");
+  const pc1 = await storefront.priceCart([{ productId: pV, variantId: vMI, qty: 2 }]);
+  const mPrice = vp!.variants![0].price;
+  check("a variant line is priced and limited by the variant, and shows its label", pc1.groups[0].lines[0].product.price === mPrice && pc1.groups[0].lines[0].lineTotal === mPrice * 2 && pc1.groups[0].lines[0].variant?.label === "M / Indigo" && pc1.total === mPrice * 2);
+  const pc2 = await storefront.priceCart([{ productId: pV, variantId: vMI, qty: 99 }]);
+  check("asking for more than the variant's stock is clamped with a message", pc2.groups[0].lines[0].qty === 6 && pc2.issues.some((i) => /only 6 left/.test(i)));
+  const pc3 = await storefront.priceCart([{ productId: pV, qty: 1 }, { productId: pV, variantId: vSI, qty: 1 }, { productId: pV, variantId: randomUUID(), qty: 1 }, { productId: pA, variantId: vMI, qty: 1 }]);
+  check("a product with variants cannot be priced without a valid active variant of that product; nothing slips through", pc3.groups.length === 0 && pc3.total === 0 && pc3.issues.length >= 3);
+  await fn(o1, "seller_variants_save", pV, JSON.stringify([{ name: "Size", values: ["M", "L"] }, { name: "Colour", values: ["Indigo"] }]), JSON.stringify([V("M", "Indigo"), V("L", "Indigo", { stock: 4, price_paise: 109900, mrp_paise: 129900 })]));
+  const vLI2 = await vid("SH-L-IN");
+  const pc4 = await storefront.priceCart([{ productId: pV, variantId: vMI, qty: 1 }, { productId: pV, variantId: vLI2, qty: 1 }, { productId: pA, qty: 1 }]);
+  const pAprice = (await storefront.getProduct(pA))!.price;
+  check("the same product in two variants is two priced lines, each at its own price; simple products price as before", pc4.groups.flatMap((g) => g.lines).filter((l) => l.product.id === pV).length === 2 && pc4.total === mPrice + 109900 + pAprice && pc4.groups.flatMap((g) => g.lines).some((l) => l.variant?.label === "L / Indigo" && l.product.price === 109900));
+  const mAsg = await M.addMedia(pool, claimsO1, pV, PNG("variant-photo"));
+  if (mAsg.ok) await M.assignMediaVariant(pool, claimsO1, mAsg.value, vLI2);
+  check("a variant's own photo is mirrored to the variant and visible to shoppers (and goes with the line in the cart)", (await storefront.getProduct(pV))!.variants!.find((v) => v.id === vLI2)?.image === `/api/media/${mAsg.ok ? mAsg.value : ""}` && (await storefront.priceCart([{ productId: pV, variantId: vLI2, qty: 1 }])).groups[0].lines[0].variant?.image === `/api/media/${mAsg.ok ? mAsg.value : ""}`);
+  const buyer = { id: c1 }; const mBefore = await vstock(vMI);
+  const co = await pgCheckout(db.sql, buyer, { name: "Asha Rao", phone: "9876543210", address: "14 Baner Road", city: "Pune", pincode: "411045", lines: [{ productId: pV, variantId: vLI2, qty: 2 }] });
+  const gid = (co.body as { groupId: string }).groupId;
+  const co2 = await pgCheckout(db.sql, buyer, { name: "Asha Rao", phone: "9876543210", address: "14 Baner Road", city: "Pune", pincode: "411045", lines: [{ productId: pV, variantId: vMI, qty: 2 }] });
+  const co1b = await pgCheckout(db.sql, buyer, { name: "Asha Rao", phone: "9876543210", address: "14 Baner Road", city: "Pune", pincode: "411045", lines: [{ productId: pV, variantId: vLI2, qty: 2 }] });
+  check("real checkout of a variant: it reserves that variant, a double click returns the same checkout, and a different variant is a different checkout", co.status === 200 && (co1b.body as { groupId: string }).groupId === gid && (co2.body as { groupId: string }).groupId !== gid && (await vstock(vLI2)) === 2 && (await vstock(vMI)) === mBefore - 2);
+  await pgMockPay(db.sql, buyer, { groupId: gid, outcome: "success" }, { gatewayConfigured: false });
+  const item = (await q<{ sku: string; l: string; t: string; u: number }>("select i.sku, i.variant_label as l, i.title as t, i.unit_price_paise::int as u from order_items i join orders o on o.id = i.order_id where o.group_id = $1", [gid]))[0];
+  check("the order records the variant's SKU, label, and price at purchase", item.sku === "SH-L-IN" && item.l === "L / Indigo" && /\(L \/ Indigo\)/.test(item.t) && item.u === 109900);
+  check("a hostile variant id in checkout is harmless", (await pgCheckout(db.sql, buyer, { name: "Asha Rao", phone: "9876543210", address: "14 Baner Road", city: "Pune", pincode: "411045", lines: [{ productId: pV, variantId: "x'; drop table products;--", qty: 1 }] })).status >= 400 && Number((await q<{ n: number }>("select count(*)::int as n from products"))[0].n) > 5);
+  await q("select release_group($1::uuid, 'failed')", [(co2.body as { groupId: string }).groupId]);
 
   /* ================= concurrency on real connections ================= */
   const pC = await save(o1, vA, null, { ...good, title: "Race Shirt", sku: "RACE", stock: 0, description: "A shirt used to test races for the last units." });

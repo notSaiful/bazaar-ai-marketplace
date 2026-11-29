@@ -15,9 +15,9 @@ interface Ctx {
   lines: CartLine[];
   count: number;
   /** Pass { open: false } to add without opening the cart drawer (e.g. from the Samples feed). */
-  add: (id: string, qty?: number, opts?: { open?: boolean }) => void;
-  setQty: (id: string, qty: number) => void;
-  remove: (id: string) => void;
+  add: (id: string, qty?: number, opts?: { open?: boolean; variantId?: string }) => void;
+  setQty: (id: string, qty: number, variantId?: string) => void;
+  remove: (id: string, variantId?: string) => void;
   clear: () => void;
   open: boolean;
   setOpen: (o: boolean) => void;
@@ -47,21 +47,23 @@ export function CartProvider({ children }: { children: ReactNode }) {
   const lines = useMemo(() => parseCart(raw), [raw]);
   const [open, setOpen] = useState(false);
   const save = useCallback((next: CartLine[]) => writeCart(next), []);
-  const add = useCallback((id: string, qty = 1, opts?: { open?: boolean }) => {
+  // A cart line is a product, or one variant of it (size, colour…): the same product in two sizes is two lines.
+  const same = (l: CartLine, id: string, v?: string) => l.productId === id && (l.variantId ?? "") === (v ?? "");
+  const add = useCallback((id: string, qty = 1, opts?: { open?: boolean; variantId?: string }) => {
     const cur = parseCart(readCartRaw());
-    const ex = cur.find((l) => l.productId === id);
-    writeCart(ex ? cur.map((l) => (l.productId === id ? { ...l, qty: l.qty + qty } : l)) : [...cur, { productId: id, qty }]);
+    const ex = cur.find((l) => same(l, id, opts?.variantId));
+    writeCart(ex ? cur.map((l) => (same(l, id, opts?.variantId) ? { ...l, qty: l.qty + qty } : l)) : [...cur, { productId: id, ...(opts?.variantId ? { variantId: opts.variantId } : {}), qty }]);
     if (opts?.open !== false) setOpen(true);
   }, []);
-  const setQty = useCallback((id: string, qty: number) => save(lines.map((l) => (l.productId === id ? { ...l, qty: Math.max(1, qty) } : l))), [lines, save]);
-  const remove = useCallback((id: string) => save(lines.filter((l) => l.productId !== id)), [lines, save]);
+  const setQty = useCallback((id: string, qty: number, variantId?: string) => save(lines.map((l) => (same(l, id, variantId) ? { ...l, qty: Math.max(1, qty) } : l))), [lines, save]);
+  const remove = useCallback((id: string, variantId?: string) => save(lines.filter((l) => !same(l, id, variantId))), [lines, save]);
   const clear = useCallback(() => save([]), [save]);
   const value = useMemo(() => ({ lines, count: lines.reduce((a, l) => a + l.qty, 0), add, setQty, remove, clear, open, setOpen, toast: null }), [lines, add, setQty, remove, clear, open]);
   return <CartCtx.Provider value={value}>{children}</CartCtx.Provider>;
 }
 
 export interface PricedCartDTO {
-  groups: { seller: { id: string; name: string; city: string }; eta: string; etaAt?: string; subtotal: number; lines: { product: { id: string; title: string; titleHi?: string; price: number; hue: number; emoji: string; image?: string; stock: number }; qty: number; lineTotal: number; issue?: string }[] }[];
+  groups: { seller: { id: string; name: string; city: string }; eta: string; etaAt?: string; subtotal: number; lines: { variant?: { id: string; label: string }; product: { id: string; title: string; titleHi?: string; price: number; hue: number; emoji: string; image?: string; stock: number }; qty: number; lineTotal: number; issue?: string }[] }[];
   total: number;
   count: number;
   issues: string[];
@@ -101,7 +103,7 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
     </div>
   );
   const title = titleIn(lang);
-  const saveForLater = (id: string) => { savedList.add(id); remove(id); };
+  const saveForLater = (id: string, variantId?: string) => { savedList.add(id); remove(id, variantId); };
   return (
     <div className="space-y-5">
       {data.issues.map((i) => <p key={i} className="rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">{i}</p>)}
@@ -113,20 +115,21 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
           </header>
           <ul className="divide-y divide-line">
             {g.lines.map((l) => (
-              <li key={l.product.id} className="flex gap-3 p-3">
+              <li key={`${l.product.id}:${l.variant?.id ?? ""}`} className="flex gap-3 p-3">
                 <div className={cn("shrink-0 overflow-hidden rounded-lg", compact ? "size-14" : "size-20")}><ProductArt src={artUrl(l.product)} alt="" sizes="64px" /></div>
                 <div className="min-w-0 flex-1">
                   <Link href={`/product/${l.product.id}`} className="line-clamp-2 text-sm font-medium hover:underline">{title(l.product)}</Link>
+                  {l.variant && <div className="text-xs text-muted">{l.variant.label}</div>}
                   <div className="mt-0.5 text-sm tabular-nums text-muted">{formatINR(l.product.price)}</div>
                   {l.issue && <div className="text-xs text-warn">{l.issue}</div>}
                   <div className="mt-2 flex items-center gap-2">
                     <div className="flex items-center rounded-lg border border-line">
-                      <button aria-label={t("checkout.cart.decrease")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty <= 1} onClick={() => setQty(l.product.id, l.qty - 1)}><Minus className="size-3.5" /></button>
+                      <button aria-label={t("checkout.cart.decrease")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty <= 1} onClick={() => setQty(l.product.id, l.qty - 1, l.variant?.id)}><Minus className="size-3.5" /></button>
                       <span className="w-8 text-center text-sm tabular-nums" aria-live="polite">{l.qty}</span>
-                      <button aria-label={t("checkout.cart.increase")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty >= l.product.stock} onClick={() => setQty(l.product.id, l.qty + 1)}><Plus className="size-3.5" /></button>
+                      <button aria-label={t("checkout.cart.increase")} className="grid size-8 place-items-center hover:bg-surface2 disabled:opacity-40" disabled={l.qty >= l.product.stock} onClick={() => setQty(l.product.id, l.qty + 1, l.variant?.id)}><Plus className="size-3.5" /></button>
                     </div>
-                    <button aria-label={t("checkout.cart.remove", { title: title(l.product) })} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-bad" onClick={() => remove(l.product.id)}><Trash2 className="size-4" /></button>
-                    <button type="button" aria-label={t("browse.saved.saveLabel", { title: title(l.product) })} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted hover:bg-surface2 hover:text-fg" onClick={() => saveForLater(l.product.id)}>
+                    <button aria-label={t("checkout.cart.remove", { title: title(l.product) })} className="grid size-8 place-items-center rounded-lg text-muted hover:bg-surface2 hover:text-bad" onClick={() => remove(l.product.id, l.variant?.id)}><Trash2 className="size-4" /></button>
+                    <button type="button" aria-label={t("browse.saved.saveLabel", { title: title(l.product) })} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-muted hover:bg-surface2 hover:text-fg" onClick={() => saveForLater(l.product.id, l.variant?.id)}>
                       <Bookmark className="size-3.5" aria-hidden />{t("browse.saved.save")}
                     </button>
                   </div>
@@ -271,17 +274,19 @@ function flyToCart(from: Element | null, done: () => void) {
   setTimeout(end, 900); // safety net if the animation never reports back (e.g. tab hidden)
 }
 
-export function AddToCart({ id, stock, className, label, compact }: { id: string; stock: number; className?: string; label?: string; compact?: boolean }) {
+export function AddToCart({ id, stock, className, label, compact, variantId, chooseHref, disabledLabel }: { id: string; stock: number; className?: string; label?: string; compact?: boolean; variantId?: string; chooseHref?: string; disabledLabel?: string }) {
   const { add, setOpen } = useCart();
   const t = useT();
+  // A product sold as variants cannot be added from a card: the shopper must pick a size or colour on the product page.
+  if (chooseHref) return <Link href={chooseHref} className={cn(btn(compact ? "outline" : "primary", compact ? "sm" : "md"), compact && "h-11 px-4 sm:h-8 sm:px-3", className)}>{t("checkout.cart.chooseOptions")}</Link>;
   // One tap adds the item, flies its photo into the cart icon, then opens the cart with a Checkout button.
   const onAdd = (e: MouseEvent<HTMLButtonElement>) => {
-    add(id, 1, { open: false });
+    add(id, 1, { open: false, variantId });
     flyToCart(e.currentTarget.closest("[data-fly-root], article, [role=dialog]"), () => setOpen(true));
   };
   return (
-    <button disabled={stock < 1} onClick={onAdd} aria-label={compact ? t("checkout.cart.addToCart") : undefined} className={cn(btn(compact ? "outline" : "primary", compact ? "sm" : "md"), compact && "h-11 px-4 sm:h-8 sm:px-3", className)}>
-      {compact ? (stock < 1 ? t("checkout.cart.soldOut") : t("checkout.cart.add")) : stock < 1 ? t("checkout.cart.outOfStock") : (label ?? t("checkout.cart.addToCart"))}
+    <button disabled={stock < 1 || !!disabledLabel} onClick={onAdd} aria-label={compact ? t("checkout.cart.addToCart") : undefined} className={cn(btn(compact ? "outline" : "primary", compact ? "sm" : "md"), compact && "h-11 px-4 sm:h-8 sm:px-3", className)}>
+      {disabledLabel ?? (compact ? (stock < 1 ? t("checkout.cart.soldOut") : t("checkout.cart.add")) : stock < 1 ? t("checkout.cart.outOfStock") : (label ?? t("checkout.cart.addToCart")))}
     </button>
   );
 }

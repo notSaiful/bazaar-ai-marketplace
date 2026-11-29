@@ -30,14 +30,14 @@ export function ProductCard({ p, seller, lang = "en", why, eager, defer }: { p: 
           )}
         </Link>
         <HeartButton id={p.id} title={name} className="absolute right-3 top-3" />
-        <QuickViewButton id={p.id} image={artUrl(p)} title={name} rating={p.rating} />
+        {!p.hasVariants && <QuickViewButton id={p.id} image={artUrl(p)} title={name} rating={p.rating} />}
       </div>
       <div className="space-y-0.5 px-1">
         <Link href={`/product/${p.id}`} className="line-clamp-1 text-sm font-medium tracking-tight hover:underline">{name}</Link>
         <div className="truncate text-xs text-muted">{seller?.name} · ★ {p.rating.toFixed(1)}{why?.[0] ? ` · ${why[0]}` : ""}</div>
         <div className="flex items-center justify-between pt-1">
-          <span className="font-semibold tabular-nums">{formatINR(p.price)}</span>
-          <AddToCart id={p.id} stock={p.stock} compact />
+          <span className="font-semibold tabular-nums">{p.hasVariants && <span className="mr-1 text-xs font-normal text-muted">from</span>}{formatINR(p.price)}</span>
+          <AddToCart id={p.id} stock={p.stock} compact chooseHref={p.hasVariants && p.stock > 0 ? `/product/${p.id}` : undefined} />
         </div>
       </div>
     </article>

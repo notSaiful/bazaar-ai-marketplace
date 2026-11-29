@@ -61,7 +61,7 @@ export async function myShops(pool: pg.Pool, claims: UserClaims): Promise<Shop[]
 }
 
 /* ---------------------------------------------------------------- products */
-export interface ProductRow { id: string; title: string; status: string; price: number; stock: number; has_variants: boolean; variant_count: number; image: string | null; sku: string | null; category: string; updated_at: string; flag: string | null }
+export interface ProductRow { id: string; title: string; status: string; price: number; stock: number; has_variants: boolean; variant_count: number; image: string | null; sku: string | null; category: string; updated_at: string; low: number }
 export const STATUS_TABS = [["all", "All"], ["live", "Live"], ["draft", "Drafts"], ["pending_review", "In review"], ["rejected", "Rejected"], ["archived", "Archived"]] as const;
 
 export async function listProducts(pool: pg.Pool, claims: UserClaims, shop: string, o: { q?: string; status?: string; page?: number } = {}) {
@@ -74,7 +74,7 @@ export async function listProducts(pool: pg.Pool, claims: UserClaims, shop: stri
     if (o.q) { args.push(`%${o.q.replace(/[%_]/g, "\\$&")}%`); where.push(`(p.title ilike $${args.length} or p.sku ilike $${args.length} or exists (select 1 from product_variants v where v.product_id = p.id and v.sku ilike $${args.length}))`); }
     const rows = (await c.query(
       `select p.id, p.title, p.status, p.price_paise::float8 as price, p.stock, p.has_variants, (select count(*)::int from product_variants v where v.product_id = p.id and v.status = 'active') as variant_count,
-              p.images[1] as image, p.sku, p.category, p.updated_at, null::text as flag, count(*) over ()::int as total
+              p.images[1] as image, p.sku, p.category, p.updated_at, p.low_stock_threshold as low, count(*) over ()::int as total
          from products p where ${where.join(" and ")} order by p.updated_at desc, p.id limit ${size} offset ${(page - 1) * size}`, args)).rows as (ProductRow & { total: number })[];
     const counts = Object.fromEntries((await c.query("select status::text as s, count(*)::int as n from products where vendor_id = $1 group by 1", [shop])).rows.map((r) => [r.s, r.n]));
     return { rows: rows.map((r) => ({ ...r, updated_at: new Date(r.updated_at).toISOString() })), total: rows[0]?.total ?? 0, page, size, counts: counts as Record<string, number> };

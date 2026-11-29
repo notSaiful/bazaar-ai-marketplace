@@ -11,7 +11,7 @@ import type { Catalogue } from "./port";
 
 const P = `p.id, p.vendor_id, p.title, p.title_hi, p.description, p.description_hi, p.category, p.tags, p.attributes,
   p.price_paise::float8 as price, p.mrp_paise::float8 as mrp, p.stock, p.low_stock_threshold, p.status, p.images, p.ai_generated,
-  p.created_at, p.updated_at, p.art_hue, p.art_emoji, p.rating::float8 as rating, p.rating_count`;
+  p.created_at, p.updated_at, p.art_hue, p.art_emoji, p.rating::float8 as rating, p.rating_count, p.has_variants`;
 const V = `v.id, v.name, v.slug, v.tagline, v.city, v.status, v.created_at, v.art_hue, v.art_emoji, v.rating::float8 as rating`;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const iso = (d: unknown) => (d instanceof Date ? d.toISOString() : String(d));
@@ -24,7 +24,7 @@ const toProduct = (r: PRow, reviews: Review[] = []): Product => ({
   price: Number(r.price), mrp: Number(r.mrp), stock: Number(r.stock), lowStockThreshold: Number(r.low_stock_threshold),
   status: r.status as Product["status"], hue: Number(r.art_hue), emoji: r.art_emoji as string,
   image: ((r.images as string[]) ?? [])[0], rating: Number(r.rating), ratingCount: Number(r.rating_count), reviews,
-  createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), aiGenerated: !!r.ai_generated,
+  createdAt: iso(r.created_at), updatedAt: iso(r.updated_at), aiGenerated: !!r.ai_generated, hasVariants: !!r.has_variants,
 });
 /** Public fields only. Commission, bank and tax details are never loaded here, so they are fixed placeholders that no page can show. */
 const toSeller = (r: PRow): Seller => ({
@@ -46,7 +46,15 @@ export function postgresCatalogue(pool: pg.Pool, claims: UserClaims | null): Cat
       if (!r) return undefined;
       const rev = (await q(`select id, author, body, stars, created_at, verified from reviews where product_id = $1::uuid and status = 'published' order by created_at desc, id`, [id]))
         .map((x): Review => ({ id: x.id as string, author: x.author as string, text: x.body as string, stars: Number(x.stars), at: iso(x.created_at), verified: !!x.verified }));
-      return toProduct(r, rev);
+      const product = toProduct(r, rev);
+      if (product.hasVariants) {
+        // Shoppers read only active variants of a visible product (row-level security); the picker needs the options in the seller's order.
+        product.variants = (await q(`select id, sku, label, options, price_paise::float8 as price, mrp_paise::float8 as mrp, stock, image from product_variants where product_id = $1::uuid and status = 'active' order by position`, [id]))
+          .map((v) => ({ id: v.id as string, sku: v.sku as string, label: v.label as string, options: v.options as Record<string, string>, price: Number(v.price), mrp: Number(v.mrp), stock: Number(v.stock), image: (v.image as string) || undefined }));
+        product.options = (await q(`select o.name, array_agg(x.value order by x.position) as values from product_options o join product_option_values x on x.option_id = o.id where o.product_id = $1::uuid group by o.id, o.name, o.position order by o.position`, [id]))
+          .map((o) => ({ name: o.name as string, values: o.values as string[] }));
+      }
+      return product;
     },
     isVisible: (p) => p.status === "live",
     publicReviews: (p) => p.reviews,
@@ -62,17 +70,29 @@ export function postgresCatalogue(pool: pg.Pool, claims: UserClaims | null): Cat
       const ids = [...new Set(lines.map((l) => l.productId).filter((i) => UUID.test(i)))];
       const rows = ids.length ? await q(`select ${P} from products p where p.id = any($1::uuid[]) and p.status = 'live' and p.vendor_id in (select id from vendors where status = 'active')`, [ids]) : [];
       const byId = new Map(rows.map((r) => [r.id as string, toProduct(r)]));
+      const vids = [...new Set(lines.map((l) => l.variantId).filter((i): i is string => !!i && UUID.test(i)))];
+      const vrows = vids.length ? await q(`select id, product_id, sku, label, price_paise::float8 as price, mrp_paise::float8 as mrp, stock, image from product_variants where id = any($1::uuid[]) and status = 'active'`, [vids]) : [];
+      const vById = new Map(vrows.map((v) => [v.id as string, v]));
       const shops = new Map((await sellers()).map((s) => [s.id, s]));
       const groups = new Map<string, PricedGroup>();
       for (const l of lines) {
-        const p = byId.get(l.productId);
-        if (!p) { issues.push(`${l.productId} is no longer available`); continue; }
+        const base = byId.get(l.productId);
+        if (!base) { issues.push(`${l.productId} is no longer available`); continue; }
+        let p = base, variant: { id: string; sku: string; label: string; image?: string } | undefined;
+        if (!base.hasVariants && l.variantId) { issues.push(`${base.title} is no longer available in that option`); continue; }   // same rule as checkout: a variant of a product that has none is refused
+        if (base.hasVariants) {
+          const v = l.variantId ? vById.get(l.variantId) : undefined;
+          if (!v || v.product_id !== base.id) { issues.push(`${base.title}: choose an option (for example size or colour) before buying`); continue; }
+          variant = { id: v.id as string, sku: v.sku as string, label: v.label as string, image: (v.image as string) || undefined };
+          p = { ...base, price: Number(v.price), mrp: Number(v.mrp), stock: Number(v.stock), image: variant.image ?? base.image };   // this line is priced and limited by the variant, never by the product total
+        }
         let qty = Math.max(1, Math.floor(l.qty) || 1), issue: string | undefined;
-        if (p.stock <= 0) { issues.push(`${p.title} is out of stock`); continue; }
-        if (qty > p.stock) { qty = p.stock; issue = `Only ${p.stock} left`; issues.push(`${p.title}: only ${p.stock} left, quantity adjusted`); }
+        const name = variant ? `${p.title} (${variant.label})` : p.title;
+        if (p.stock <= 0) { issues.push(`${name} is out of stock`); continue; }
+        if (qty > p.stock) { qty = p.stock; issue = `Only ${p.stock} left`; issues.push(`${name}: only ${p.stock} left, quantity adjusted`); }
         const seller = shops.get(p.sellerId); if (!seller) continue;
         const g: PricedGroup = groups.get(seller.id) ?? { seller, lines: [], subtotal: 0, eta: etaFor(seller.city), etaAt: etaAt(seller.city) };
-        g.lines.push({ product: p, qty, lineTotal: p.price * qty, issue }); g.subtotal += p.price * qty; groups.set(seller.id, g);
+        g.lines.push({ product: p, variant, qty, lineTotal: p.price * qty, issue }); g.subtotal += p.price * qty; groups.set(seller.id, g);
       }
       const gs = [...groups.values()];
       return { groups: gs, total: gs.reduce((a, g) => a + g.subtotal, 0), count: gs.reduce((a, g) => a + g.lines.reduce((x, l) => x + l.qty, 0), 0), issues };

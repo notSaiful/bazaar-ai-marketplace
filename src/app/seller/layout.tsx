@@ -8,6 +8,11 @@ import { SellerNotifier } from "@/components/seller-notifier";
 import { authMode } from "@/lib/auth/config";
 import { getAuth } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
+import { getPool } from "@/lib/pg";
+import { myShops } from "@/modules/seller-catalogue/pg";
+import { ShopSwitcher } from "@/components/seller/shop-switcher";
+import { SHOP_COOKIE } from "@/lib/seller-shop";
 
 const NAV = [
   { href: "/seller", key: "nav.home" },
@@ -23,9 +28,12 @@ export default async function SellerLayout({ children }: { children: React.React
     // Real accounts: the shell comes from the verified identity and the database, never from demo data.
     const a = await getAuth();
     if (!a.user) redirect("/login?next=/seller/hub");
+    const pool = getPool(); const shops = pool && a.claims ? await myShops(pool, a.claims).catch(() => []) : [];
+    const want = (await cookies()).get(SHOP_COOKIE)?.value; const current = shops.find((x) => x.id === want) ?? shops[0];
     return (
       <div className="space-y-8">
-        <PortalNav items={[{ href: "/seller/hub", label: "Shop" }, { href: "/seller/orders", label: "Orders" }, { href: "/seller/growth", label: "Growth" }]} />
+        <PortalNav items={[{ href: "/seller/hub", label: "Shop" }, { href: "/seller/orders", label: "Orders" }, { href: "/seller/products", label: "Products" }, { href: "/seller/inventory", label: "Inventory" }, { href: "/seller/growth", label: "Growth" }]} />
+        {shops.length > 1 && current && <ShopSwitcher shops={shops.map((x) => ({ id: x.id, name: x.name }))} current={current.id} />}
         {children}
       </div>
     );

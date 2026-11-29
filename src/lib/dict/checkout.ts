@@ -19,6 +19,8 @@ export const checkout: Dict = {
   "checkout.cart.dialog": { en: "Shopping cart", hi: "शॉपिंग कार्ट" },
   "checkout.cart.close": { en: "Close cart", hi: "कार्ट बंद करें" },
   "checkout.cart.addToCart": { en: "Add to cart", hi: "कार्ट में डालें" },
+  "checkout.cart.chooseOptions": { en: "Choose options", hi: "विकल्प चुनें" },
+  "checkout.cart.chooseFirst": { en: "Choose an option", hi: "पहले विकल्प चुनें" },
   "checkout.cart.add": { en: "Add", hi: "जोड़ें" },
   "checkout.cart.soldOut": { en: "Sold out", hi: "बिक गया" },
   "checkout.cart.outOfStock": { en: "Out of stock", hi: "स्टॉक में नहीं" },

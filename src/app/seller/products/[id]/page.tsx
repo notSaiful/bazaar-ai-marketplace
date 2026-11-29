@@ -7,6 +7,8 @@ import { localizeMsg } from "@/lib/dict/seller";
 import { ProductForm } from "@/components/product-form";
 import { PageHeader, StatusPill } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealEditor } from "../real-editor";
 
 export async function generateMetadata() {
   const s = await getSession();
@@ -15,6 +17,7 @@ export async function generateMetadata() {
 export default async function EditProduct({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params;
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealEditor id={id} sp={sp} />;
   const s = await getSession();
   const p = getProduct(id);
   if (!p || p.sellerId !== s.sellerId) notFound();

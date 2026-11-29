@@ -14,7 +14,7 @@ export interface CommerceCheckoutInput {
   address: string;
   city: string;
   pincode: string;
-  lines: { productId: string; qty: number }[];
+  lines: { productId: string; variantId?: string; qty: number }[];
   source?: "web" | "assistant" | "agent";
   /** A retried request with the same key returns the first result instead of creating a second order. */
   idempotencyKey?: string;

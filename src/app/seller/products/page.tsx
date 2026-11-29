@@ -8,6 +8,8 @@ import { localizeMsg } from "@/lib/dict/seller";
 import { setStockAction } from "@/app/actions";
 import { EmptyState, ProductArt, StatusPill, btn, inputCls } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealProducts } from "./real-list";
 
 export async function generateMetadata() {
   const s = await getSession();
@@ -15,6 +17,7 @@ export async function generateMetadata() {
 }
 export default async function SellerProducts({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealProducts sp={sp} />;   // real accounts: PostgreSQL, never the demo store
   const s = await getSession();
   const L = s.lang;
   const mine = db().products.filter((p) => p.sellerId === s.sellerId && p.status !== "archived");

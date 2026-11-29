@@ -16,7 +16,7 @@ const Body = z.object({
   address: z.string().min(5).max(200),
   city: z.string().min(2).max(60),
   pincode: z.string(),
-  lines: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
+  lines: z.array(z.object({ productId: z.string(), variantId: z.string().optional(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
 });
 
 export async function POST(req: Request) {

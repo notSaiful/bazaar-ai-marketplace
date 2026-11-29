@@ -209,6 +209,8 @@ export const liveProducts = () => db().products.filter(isVisible);
 
 export interface PricedLine {
   product: Product;
+  /** Present when the line is one variant of a product that has variants; product.price and product.stock are then the variant's. */
+  variant?: { id: string; sku: string; label: string; image?: string };
   qty: number;
   lineTotal: Paise;
   issue?: string;

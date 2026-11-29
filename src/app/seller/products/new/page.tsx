@@ -4,6 +4,8 @@ import { getSeller } from "@/lib/store";
 import { t } from "@/lib/i18n";
 import { ProductForm } from "@/components/product-form";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealNewProduct } from "../real-new";
 
 export async function generateMetadata() {
   const s = await getSession();
@@ -11,6 +13,7 @@ export async function generateMetadata() {
 }
 export default async function NewProduct({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealNewProduct />;
   const s = await getSession();
   const seller = getSeller(s.sellerId)!;
   return (

@@ -37,7 +37,7 @@ export function postgresCommerce(sql: Sql): CommerceStore {
       if (!pc.ok) return { error: pc.reason! };
       return run(async (): Promise<CheckoutOk> => {
         const buyer = { buyer_id: i.buyerId ?? "", name: i.customerName, phone: i.phone, address: i.address, city: i.city, pincode: i.pincode, source: i.source ?? "web" };
-        const lines = i.lines.map((l) => ({ product_id: l.productId, qty: l.qty }));
+        const lines = i.lines.map((l) => ({ product_id: l.productId, variant_id: l.variantId ?? null, qty: l.qty }));
         const [row] = await sql.query<{ r: { group_id: string; total: number; replayed?: boolean; orders: { id: string; vendor_id: string; gross: number; commission: number; payout: number }[] } }>(
           "select create_checkout($1::jsonb, $2::jsonb, $3::text) as r", [JSON.stringify(buyer), JSON.stringify(lines), i.idempotencyKey ?? null]);
         const r = typeof row.r === "string" ? JSON.parse(row.r) : row.r;

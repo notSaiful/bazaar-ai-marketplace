@@ -122,6 +122,7 @@ create table product_variants (
   low_stock_threshold int check (low_stock_threshold is null or low_stock_threshold >= 0),
   status text not null default 'active' check (status in ('active', 'disabled')),
   barcode text check (char_length(barcode) <= 40),
+  image text,                                         -- public URL of this variant's own photo (kept in step with product_media by trigger)
   position int not null default 0,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
@@ -187,6 +188,17 @@ begin
   return null;
 end $$;
 create trigger product_media_sync after insert or delete or update of position on product_media for each row execute function sync_product_images();
+
+-- A variant's own photo is public information (it is shown on the product page), so it is mirrored onto the variant row.
+create or replace function sync_variant_images() returns trigger language plpgsql security definer set search_path = public as $$
+declare pid uuid := coalesce(new.product_id, old.product_id);
+begin
+  update product_variants v set image = (select '/api/media/' || m.id from product_media m where m.variant_id = v.id order by m.position, m.created_at, m.id limit 1)
+    where v.product_id = pid;
+  return null;
+end $$;
+create trigger product_media_variant_sync after insert or delete or update of position, variant_id on product_media for each row execute function sync_variant_images();
+revoke execute on function sync_variant_images() from public, anon, authenticated;
 revoke execute on function sync_product_images() from public, anon, authenticated;
 
 -- ---------------------------------------------------------------- the stock audit log

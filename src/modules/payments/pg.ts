@@ -19,7 +19,7 @@ export const CheckoutBody = z.object({
   city: z.string().trim().min(2).max(60),
   pincode: z.string(),
   saveAddress: z.string().optional(),
-  lines: z.array(z.object({ productId: z.string(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
+  lines: z.array(z.object({ productId: z.string(), variantId: z.string().optional(), qty: z.number().int().min(1).max(99) })).min(1).max(50),
 });
 
 interface GroupRow { id: string; buyer_id: string | null; total: number; status: string; razorpay_order_id: string | null }
@@ -38,7 +38,7 @@ export async function pgCheckout(sql: Sql, user: { id: string }, raw: unknown, o
   if (!pc.ok) return { status: 409, body: { error: pc.reason } };
   const commerce = postgresCommerce(sql);
   // A double click or a retry within two minutes returns the same checkout instead of reserving stock twice.
-  const base = createHash("sha256").update(JSON.stringify([user.id, [...b.lines].sort((x, y) => x.productId.localeCompare(y.productId)), b.address, b.pincode, Math.floor(Date.now() / 120_000)])).digest("hex");
+  const base = createHash("sha256").update(JSON.stringify([user.id, [...b.lines].sort((x, y) => (x.productId + (x.variantId ?? "")).localeCompare(y.productId + (y.variantId ?? ""))), b.address, b.pincode, Math.floor(Date.now() / 120_000)])).digest("hex");
   const attempt = (key: string) => commerce.createCheckout({ buyerId: user.id, customerName: b.name, phone: b.phone, address: b.address, city: b.city, pincode: b.pincode, lines: b.lines, idempotencyKey: key });
   let r = await attempt(`chk:${base}`);
   if (!("error" in r) && r.replayed) { const g = await group(sql, r.group.id); if (!g || g.status !== "pending_payment") r = await attempt(`chk:${base}:${Date.now()}`); } // the earlier one was paid, cancelled or expired

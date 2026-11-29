@@ -2,7 +2,7 @@ import type { Paise } from "./money";
 
 export type Role = "customer" | "seller" | "admin";
 export type SellerStatus = "pending" | "active" | "suspended";
-export type ProductStatus = "live" | "draft" | "flagged" | "rejected" | "archived";
+export type ProductStatus = "live" | "draft" | "pending_review" | "flagged" | "rejected" | "archived";
 export type OrderStatus =
   | "pending_payment"
   | "placed"
@@ -57,7 +57,14 @@ export interface Product {
   createdAt: string;
   updatedAt: string;
   aiGenerated?: boolean;
+  /** True when the product is sold as variants; `price` is then the lowest variant price and `stock` the total. */
+  hasVariants?: boolean;
+  options?: ProductOption[];
+  variants?: ProductVariant[];
 }
+
+export interface ProductOption { name: string; values: string[] }
+export interface ProductVariant { id: string; sku: string; label: string; options: Record<string, string>; price: Paise; mrp: Paise; stock: number; image?: string }
 
 /** Customer review. Text and author are untrusted input: rendered as text only, never fed to AI as instructions. */
 /** Short vertical video ad ("Samples" feed). Caption is untrusted seller input: plain text only. */
@@ -180,5 +187,7 @@ export interface AgentCart {
 
 export interface CartLine {
   productId: string;
+  /** Set when the product has variants (size, colour…); the line is then that variant. */
+  variantId?: string;
   qty: number;
 }
