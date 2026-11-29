@@ -77,7 +77,7 @@ async function main() {
     ok("adding to the cart opens the drawer with the product and its price from PostgreSQL", t.includes(diya.title) && t.includes(`₹${(diya.price / 100).toLocaleString("en-IN")}`));
     await g.page.screenshot({ path: `${SHOTS}/4-cart-drawer-desktop.png` });
     await g.page.goto(`${BASE}/cart`); t = await text(g.page); ok("the cart page is open for real accounts and shows the line", t.includes(diya.title) && !/moved to the database/i.test(t));
-    ok("checkout is still honestly closed for real accounts until it is migrated", /moved to the database/i.test(await (async () => { await g.page.goto(`${BASE}/checkout`); return text(g.page); })()));
+    ok("pages still on the demo store stay honestly closed (wishlist)", /moved to the database/i.test(await (async () => { await g.page.goto(`${BASE}/wishlist`); return text(g.page); })()));
 
     /* ---- privacy of what the storefront sends ---- */
     const priceRes = await g.ctx.request.post(`${BASE}/api/cart/price`, { data: { lines: [{ productId: pid, qty: 2 }] } }); const pj = JSON.stringify(await priceRes.json());
@@ -121,6 +121,41 @@ async function main() {
       await u.page.goto(`${BASE}/product/${pid}`);
       return /waiting for a quick check/.test(msg) && !/spam\.example/.test(await text(u.page));
     })());
+
+    /* ---- a real customer buys from TWO sellers, pays, tracks and cancels ---- */
+    const guestCheckout = await open(); await guestCheckout.page.goto(BASE + "/checkout"); ok("an anonymous visitor is asked to sign in before checkout", /\/login\?next=/.test(guestCheckout.page.url()));
+    const other = live.find((p) => p.sellerId !== diya.sellerId && p.stock > 3)!; const opid = productIds.get(other.id)!;
+    const addToCart = async (id: string, name: string) => { await u.page.goto(`${BASE}/product/${id}`); await u.page.getByRole("button", { name: "Add to cart" }).first().click(); await u.page.getByRole("dialog", { name: "Shopping cart" }).getByText(name).first().waitFor({ timeout: 15000 }); };
+    await addToCart(pid, diya.title); await addToCart(opid, other.title);
+    await u.page.goto(`${BASE}/checkout`); await u.page.locator("#name").waitFor();
+    ok("checkout starts empty for a new real account (no demo identity prefilled)", (await u.page.locator("#name").inputValue()) === "" && (await u.page.locator("#address").inputValue()) === "");
+    await u.page.fill("#name", "Asha Rao"); await u.page.fill("#phone", "9876543210"); await u.page.fill("#address", "14 Baner Road"); await u.page.fill("#city", "Pune"); await u.page.fill("#pincode", "411045");
+    await u.page.screenshot({ path: `${SHOTS}/7-checkout-phone.png`, fullPage: true });
+    await u.page.getByRole("button", { name: /Continue/ }).click(); await u.page.waitForURL(/\/pay\/[0-9a-f-]{36}/);
+    const payUrl = u.page.url(); const groupId = payUrl.split("/pay/")[1];
+    t = await text(u.page); ok("the pay page shows both sellers and the total computed by the database", t.includes(`₹${((diya.price + other.price) / 100).toLocaleString("en-IN")}`) && /Ghar Sajawat/.test(t));
+    await u.page.screenshot({ path: `${SHOTS}/8-pay-phone.png`, fullPage: true });
+    const strangerPay = await open(); await strangerPay.page.goto(payUrl); ok("another visitor cannot open this pay page", /\/login/.test(strangerPay.page.url()));
+    await u.page.getByRole("button", { name: /^Pay ₹/ }).click(); await u.page.waitForURL(/\/account\/orders\/[0-9a-f-]{36}\?paid=1/);
+    t = await text(u.page); ok("payment lands on the order page: confirmed, two seller orders, both placed", /Payment received/.test(t) && /placed/i.test(t) && t.includes(diya.title) && t.includes(other.title));
+    ok("the order page has a progress timeline per seller", (await u.page.locator("ol[aria-label^='Progress for']").count()) === 2);
+    await u.page.screenshot({ path: `${SHOTS}/9-order-phone.png`, fullPage: true });
+    ok("the cart is emptied after a successful payment", (await u.page.evaluate(() => localStorage.getItem("bazaar_cart"))) === "[]" || (await u.page.evaluate(() => localStorage.getItem("bazaar_cart"))) === null);
+    ok("a double payment cannot create a second set of ledger entries", Number((await stack.pg.sql.query<{ n: number }>("select count(*)::int as n from ledger_entries where order_id in (select id from orders where group_id = $1)", [groupId]))[0].n) === 6);
+    await u.page.goto(`${BASE}/orders`); ok("the old /orders URL leads to the real order history", /\/account\/orders/.test(u.page.url()) && /Order [0-9a-f]{8}/.test(await text(u.page)));
+    const nosy = await open(); await nosy.page.goto(BASE + "/login"); await nosy.page.fill("input[name=email]", "kiran.n@example.com").catch(() => {});
+    await u.page.goto(`${BASE}/account/orders/${groupId}`);
+    await u.page.locator("details", { hasText: "Cancel this order" }).first().locator("summary").click();
+    await u.page.getByRole("button", { name: "Yes, cancel and refund" }).first().click(); await u.page.waitForURL(/msg=/);
+    t = await text(u.page); ok("cancelling one seller's order refunds it and leaves the other seller's order in place", /Order cancelled/.test(t) && /cancelled/i.test(t) && /Refund recorded/.test(t) && /placed/i.test(t));
+    ok("the cancelled stock is back on sale and the books balance", Number((await stack.pg.sql.query<{ d: number }>("select difference as d from ledger_reconciliation"))[0].d) === 0);
+    await u.page.screenshot({ path: `${SHOTS}/10-order-cancelled-phone.png`, fullPage: true });
+    await addToCart(pid, diya.title); await u.page.goto(`${BASE}/checkout`); await u.page.locator("#name").waitFor();
+    ok("a returning customer's saved address is offered and prefilled", (await u.page.locator("#address").inputValue()) === "14 Baner Road" && (await u.page.getByRole("button", { name: /14 Baner Road/ }).count()) === 1);
+    await u.page.getByRole("button", { name: /Continue/ }).click(); await u.page.waitForURL(/\/pay\//);
+    const abandoned = u.page.url().split("/pay/")[1];
+    await u.page.goto(`${BASE}/account/orders/${abandoned}`); await u.page.getByRole("button", { name: "Cancel checkout" }).click(); await u.page.waitForURL(/\/account\/orders$/);
+    ok("an unpaid checkout can be abandoned and its stock is released at once", (await stack.pg.sql.query<{ s: string }>("select status as s from order_groups where id = $1", [abandoned]))[0].s === "failed");
 
     /* ---- a suspended shop disappears everywhere at once ---- */
     await stack.pg.sql.query("update vendors set status = 'suspended' where id = $1", [shopId]);

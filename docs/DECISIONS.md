@@ -58,3 +58,7 @@ Plan: introduce a `Store` interface with the current in-memory implementation an
 **D-24 Rankings must not depend on storage ids.** Ties are broken by title; the old id-based tie-break made results differ between backends and hid a budget-starvation flaw in the demo assistant (now fixed and tested).
 
 **D-25 The migration checklist is generated, not hand-written.** `python3 scripts/audit-memory-store.py` writes `docs/MEMORY_STORE_AUDIT.md`. PostgreSQL adoption is declared complete only when it lists no unfinished application files.
+
+**D-26 Cancellation is a refund through the same code path.** `refund_order_core` posts the ledger reversal, restock and event for both an admin refund (`refunded`) and a buyer cancellation (`cancelled`), so the two can never account differently. Buyers may cancel until the seller packs the order; afterwards they request a return (not built yet).
+
+**D-27 Checkout idempotency is derived, not client-supplied.** The server hashes (user, sorted lines, address, 2-minute window) so a double click or retry returns the same checkout; if that earlier checkout was paid, cancelled or expired, a fresh one is created.

@@ -4,6 +4,10 @@ import { createCheckout, db } from "@/lib/store";
 import { createRazorpayOrder } from "@/lib/razorpay";
 import { getSession } from "@/lib/session";
 import { beginMutation, persistState } from "@/lib/persist";
+import { authMode } from "@/lib/auth/config";
+import { getAuth } from "@/lib/auth/session";
+import { getSql } from "@/lib/pg";
+import { pgCheckout } from "@/modules/payments/pg";
 
 export const dynamic = "force-dynamic";
 const Body = z.object({
@@ -16,6 +20,12 @@ const Body = z.object({
 });
 
 export async function POST(req: Request) {
+  if (authMode() === "supabase") {
+    const a = await getAuth(); const sql = getSql();
+    if (!a.user || !sql) return NextResponse.json({ error: "Sign in to check out." }, { status: 401 });
+    const r = await pgCheckout(sql, { id: a.user.id }, await req.json().catch(() => null), { createGatewayOrder: createRazorpayOrder });
+    return NextResponse.json(r.body, { status: r.status });
+  }
   await beginMutation();
   const s = await getSession();
   const p = Body.safeParse(await req.json().catch(() => null));

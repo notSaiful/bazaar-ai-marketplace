@@ -26,7 +26,8 @@
     "auth:test": "tsx scripts/auth-test.ts",
     "e2e:auth": "tsx scripts/e2e-auth.ts",
     "catalogue:test": "tsx scripts/catalogue-test.ts",
-    "e2e:storefront": "tsx scripts/e2e-storefront.ts"
+    "e2e:storefront": "tsx scripts/e2e-storefront.ts",
+    "payments:test": "tsx scripts/payments-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

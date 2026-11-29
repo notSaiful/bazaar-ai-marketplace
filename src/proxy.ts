@@ -7,9 +7,9 @@ import { updateSession } from "@/lib/supabase/proxy";
  * application that still run on the in-memory demo store, so a real account can never be shown (or write) demo data as if it were real.
  * Unconfigured production: every privileged area is denied.
  */
-const PRIVATE = /^\/(seller|admin|account)(\/|$)/;
-const MEMORY_PAGES = /^\/(seller\/(products|orders|earnings|ads|onboarding)|admin(?!\/shops)|checkout|pay|orders|compare|wishlist)(\/|$)/;
-const MEMORY_API = /^\/api\/(checkout|payments|claim|webhooks|mcp|assistant|copilot|listing|reset)(\/|$)/;
+const PRIVATE = /^\/(seller|admin|account|checkout|pay)(\/|$)/;
+const MEMORY_PAGES = /^\/(seller\/(products|orders|earnings|ads|onboarding)|admin(?!\/shops)|compare|wishlist)(\/|$)/;
+const MEMORY_API = /^\/api\/(claim|mcp|assistant|copilot|listing|reset)(\/|$)/;
 
 export async function proxy(req: NextRequest) {
   const mode = authMode();
@@ -23,6 +23,7 @@ export async function proxy(req: NextRequest) {
   const { response, claims } = await updateSession(req);
   const signIn = () => { const u = new URL("/login", req.url); u.searchParams.set("next", path + req.nextUrl.search); return NextResponse.redirect(u); };
   if (PRIVATE.test(path) && !claims) return signIn();
+  if (path === "/orders" || path.startsWith("/orders/")) { const u = req.nextUrl.clone(); u.pathname = "/account" + path; return NextResponse.redirect(u); } // order history lives under /account for real accounts
   if (path === "/seller") return rewrite("/seller/hub");
   if (path === "/admin") return rewrite("/admin/shops");
   if (MEMORY_API.test(path)) return NextResponse.json({ error: "This feature is being moved to the database and is disabled for real accounts for now" }, { status: 503 });

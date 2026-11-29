@@ -38,6 +38,9 @@ Paid AI never runs by default. It needs `AI_PAID_ENABLED=1`, an API key, `AI_DAI
 ## Catalogue visibility (migration 0012)
 Shoppers read products through column-level grants: `flag_reason`, `moderation_note` and the embedding are not readable by `anon`/`authenticated` at all. The storefront queries as the viewer, so a suspended shop's products, drafts and held reviews are invisible without any application filter to forget. Reviews: only through `submit_review` (paid order required, one per customer, hold on links/instruction-like text); direct inserts and updates are denied; ratings are derived by trigger. Covered by `npm run catalogue:test` and `npm run e2e:storefront`.
 
+## Checkout, payment and cancellation for real accounts (verified by `payments:test`, `e2e:storefront`)
+Checkout/payment endpoints require sign-in (401), act only on the caller's own checkout (others get 404), recompute all money in the database, and are idempotent. The test gateway is refused while Razorpay keys exist; with keys, confirmation and webhooks need the right signature, amount and gateway order id. Cancellation is a database function that checks ownership and state, refunds through the same ledger path as an admin refund, restocks, and audits with the buyer's identity. Idle-connection errors no longer crash the server.
+
 ## Open risks
 1. **Auth is a demo role cookie** (`DEMO_MODE`). Set `DEMO_MODE=off` and wire Supabase Auth before any real use.
 2. ~~Buyer can see other sellers' commission/payout~~ fixed, see above.

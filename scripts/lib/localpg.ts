@@ -45,6 +45,7 @@ export async function startLocalPostgres(opts: { dir?: string; port?: number; pe
   if (!existing) await server.createDatabase("bazaar");
   const url = `postgres://postgres:postgres@localhost:${port}/bazaar`;
   const pool = new pg.Pool({ connectionString: url, max: opts.maxConnections ?? 30 });
+  pool.on("error", () => {}); // an idle connection ending while the server shuts down must not crash the process
   if (!opts.skipMigrations && !existing) await pool.query(SUPABASE_SHIM);
   if (!opts.skipMigrations && !existing) for (const f of readdirSync(migrationsDir).filter((x) => x.endsWith(".sql")).sort()) {
     try { await pool.query(stripVector(f, readFileSync(join(migrationsDir, f), "utf8"))); }

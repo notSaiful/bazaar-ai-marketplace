@@ -50,10 +50,12 @@ async function main() {
     await anon.page.goto(BASE + "/admin/shops"); ok("a forged demo 'admin' cookie opens nothing", /\/login/.test(anon.page.url()));
     const roleTry = await anon.ctx.request.post(`${BASE}/api/role?role=admin`); ok("the demo role switcher refuses to work with real accounts", roleTry.status() === 403 || roleTry.status() === 503);
     await anon.page.goto(BASE + "/"); ok("there is no demo role switcher on the real site", (await body(anon.page)).includes("Sign in") && !(await anon.page.locator("select[aria-label*='role' i]").count()));
-    ok("the in-memory demo checkout is closed to real accounts (503, not demo data)", (await anon.ctx.request.post(`${BASE}/api/checkout`, { data: {} })).status() === 503);
-    await anon.page.goto(BASE + "/checkout"); const fenced1 = /moved to the database/i.test(await body(anon.page));
-    await anon.page.goto(BASE + "/wishlist"); const fenced2 = /moved to the database/i.test(await body(anon.page));
-    ok("pages still on the demo store say they are being moved, they do not show demo data as real (/checkout, /wishlist)", fenced1 && fenced2);
+    { const r = await anon.ctx.request.post(`${BASE}/api/checkout`, { data: { lines: [{ productId: "x", qty: 1 }] } }); ok("the real-account checkout API demands sign-in (401) and never falls back to demo data", r.status() === 401 && /Sign in/.test(JSON.stringify(await r.json()))); }
+    { const r = await anon.ctx.request.post(`${BASE}/api/payments/mock`, { data: { groupId: "x", outcome: "success" } }); ok("the test-payment endpoint demands sign-in too", r.status() === 401); }
+    await anon.page.goto(BASE + "/checkout"); ok("an anonymous visitor to /checkout is sent to sign in", /\/login\?next=%2Fcheckout|\/login\?next=\/checkout/.test(anon.page.url()));
+    await anon.page.goto(BASE + "/wishlist"); const fenced1 = /moved to the database/i.test(await body(anon.page));
+    await anon.page.goto(BASE + "/compare"); const fenced2 = /moved to the database/i.test(await body(anon.page));
+    ok("pages still on the demo store say they are being moved, they do not show demo data as real (/wishlist, /compare)", fenced1 && fenced2);
     await anon.page.goto(BASE + "/cart"); ok("the cart, now on PostgreSQL, is open to real accounts", !/moved to the database/i.test(await body(anon.page)));
 
     /* ---- seller registers, confirms email, registers a shop ---- */

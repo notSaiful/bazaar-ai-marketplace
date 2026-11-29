@@ -8,7 +8,12 @@ export const databaseConfigured = () => !!process.env.DATABASE_URL;
 export function getPool(): pg.Pool | null {
   const url = process.env.DATABASE_URL;
   if (!url) return null;
-  return (G.__bzPool ??= new pg.Pool({ connectionString: url, max: 10 }));
+  if (!G.__bzPool) {
+    G.__bzPool = new pg.Pool({ connectionString: url, max: 10 });
+    // An idle connection dropped by the database (restart, failover) is logged and replaced on next use; it must never crash the server.
+    G.__bzPool.on("error", (e) => console.error("[pg] idle connection error:", e.message));
+  }
+  return G.__bzPool;
 }
 
 export function getSql(): Sql | null {

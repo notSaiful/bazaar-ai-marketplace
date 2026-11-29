@@ -25,14 +25,18 @@ export function CartPageClient() {
   );
 }
 
-export function CheckoutForm() {
+export interface CheckoutDefaults { label?: string; name: string; phone: string; address: string; city: string; pincode: string }
+
+export function CheckoutForm({ real = false, defaults, saved = [] }: { real?: boolean; defaults?: CheckoutDefaults; saved?: CheckoutDefaults[] } = {}) {
   const { lines } = useCart();
   const data = usePricedCart();
   const router = useRouter();
   const t = useT();
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [pin, setPin] = useState("411045");
+  const [a, setA] = useState<CheckoutDefaults>(defaults ?? { name: "Aarav Sharma", phone: "9876543210", address: "14, Baner Road", city: "Pune", pincode: "411045" });
+  const pin = a.pincode;
+  const set = (k: keyof CheckoutDefaults) => (e: React.ChangeEvent<HTMLInputElement>) => setA((v) => ({ ...v, [k]: e.target.value }));
   const pinBad = pin.length === 6 && (pin.startsWith("19") || pin.startsWith("79"));
 
   async function submit(e: React.FormEvent<HTMLFormElement>) {
@@ -55,16 +59,21 @@ export function CheckoutForm() {
   });
   return (
     <form onSubmit={submit} className="mx-auto max-w-xl space-y-6">
+      {real && saved.length > 0 && (
+        <fieldset><legend className="mb-2 text-sm text-muted">Deliver to</legend>
+          <div className="flex flex-wrap gap-2">{saved.map((s, i) => <button type="button" key={i} onClick={() => setA(s)} aria-pressed={a.address === s.address && a.pincode === s.pincode} className={cn("rounded-xl border px-3 py-2 text-left text-sm transition hover:border-accent", a.address === s.address && a.pincode === s.pincode ? "border-accent bg-surface2" : "border-line")}><span className="block font-medium">{s.label ?? "Address"}</span><span className="block text-xs text-muted">{s.address}, {s.city} {s.pincode}</span></button>)}</div>
+        </fieldset>)}
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><label htmlFor="name" className={field}>{t("checkout.form.name")}</label><input id="name" name="name" required defaultValue="Aarav Sharma" autoComplete="name" className={inputCls} /></div>
-        <div><label htmlFor="phone" className={field}>{t("checkout.form.mobile")}</label><input id="phone" name="phone" required defaultValue="9876543210" inputMode="tel" autoComplete="tel" className={inputCls} /></div>
+        <div><label htmlFor="name" className={field}>{t("checkout.form.name")}</label><input id="name" name="name" required value={a.name} onChange={set("name")} autoComplete="name" className={inputCls} /></div>
+        <div><label htmlFor="phone" className={field}>{t("checkout.form.mobile")}</label><input id="phone" name="phone" required value={a.phone} onChange={set("phone")} inputMode="tel" autoComplete="tel" className={inputCls} /></div>
       </div>
-      <div><label htmlFor="address" className={field}>{t("checkout.form.address")}</label><input id="address" name="address" required defaultValue="14, Baner Road" autoComplete="street-address" className={inputCls} /></div>
+      <div><label htmlFor="address" className={field}>{t("checkout.form.address")}</label><input id="address" name="address" required value={a.address} onChange={set("address")} autoComplete="street-address" className={inputCls} /></div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div><label htmlFor="city" className={field}>{t("checkout.form.city")}</label><input id="city" name="city" required defaultValue="Pune" className={inputCls} /></div>
-        <div><label htmlFor="pincode" className={field}>{t("checkout.form.pincode")}</label><input id="pincode" name="pincode" required inputMode="numeric" maxLength={6} value={pin} onChange={(e) => setPin(e.target.value)} aria-describedby="pin-help" className={cn(inputCls, pinBad && "border-bad")} />
+        <div><label htmlFor="city" className={field}>{t("checkout.form.city")}</label><input id="city" name="city" required value={a.city} onChange={set("city")} className={inputCls} /></div>
+        <div><label htmlFor="pincode" className={field}>{t("checkout.form.pincode")}</label><input id="pincode" name="pincode" required inputMode="numeric" maxLength={6} value={a.pincode} onChange={set("pincode")} aria-describedby="pin-help" className={cn(inputCls, pinBad && "border-bad")} />
           {pinBad && <p id="pin-help" className="mt-1 text-xs text-bad">{t("checkout.form.pinBad")}</p>}</div>
       </div>
+      {real && <label className="flex items-center gap-2 text-sm text-muted"><input type="checkbox" name="saveAddress" defaultChecked={saved.length === 0} /> Save this address for next time</label>}
       {err && <p role="alert" className="rounded-lg bg-bad/10 px-3 py-2 text-sm text-bad">{err}</p>}
       <div className="space-y-3 border-t border-line pt-6">
         <div className="flex justify-between text-sm text-muted"><span>{summary}</span><span className="text-lg font-semibold tabular-nums text-fg">{formatINR(data.total)}</span></div>
