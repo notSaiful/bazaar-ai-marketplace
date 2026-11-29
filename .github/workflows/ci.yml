@@ -32,6 +32,7 @@ jobs:
       - name: Link embedded Postgres libraries (npm 11 holds back install scripts)
         run: for d in node_modules/@embedded-postgres/*/; do node "$d/scripts/hydrate-symlinks.js"; done
       - run: npm run concurrency
+      - run: npm run growth:test
       - run: npm run build
       - uses: actions/upload-artifact@v4
         if: always()

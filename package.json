@@ -16,7 +16,8 @@
     "db:test": "tsx scripts/db-test.ts",
     "parity": "tsx scripts/commerce-parity.ts",
     "ai:smoke": "tsx scripts/ai-smoke.ts",
-    "concurrency": "tsx scripts/concurrency.ts"
+    "concurrency": "tsx scripts/concurrency.ts",
+    "growth:test": "tsx scripts/growth-test.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
