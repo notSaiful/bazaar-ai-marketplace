@@ -264,6 +264,7 @@ export const CLIENT_KEYS: readonly string[] = [
   "seller.nav.returns",
   "seller.nav.section",
   "seller.nav.sellers",
+  "seller.nav.support",
   "seller.toast.newOrder",
   "sellers",
   "share.button",

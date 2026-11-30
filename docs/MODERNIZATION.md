@@ -67,9 +67,15 @@ Defects the suites found and that were fixed (not loosened): `toItem` called fro
 - Defects the regression found and that were fixed (not loosened): the admin navigation label "Commissions" was shipped to every visitor's browser and tripped the storefront privacy test, so admin-only labels now come from the server only for administrators; the reels end-to-end test still expected shop approval on the old admin overview and approved the wrong (seeded) applicant once pointed at the Shops page, so it now approves the named shop (the page changed on purpose).
 - Honest limits: an intermittent React error #419 on a product page appeared in 3 of 8 storefront runs and 1 seller run (no server error logged; passes on rerun; not yet root-caused, tests now print the page and last passing check). Refund after a settlement was paid out is refused, not clawed back. No payment-provider refund API is connected. The "order_settled" guard cannot be hit inside the return window with the default hold, so it is defence in depth and untested end to end.
 
+## 4d. Customer support and the AI Support Agent (migration 0022, local only; 2026-11-30)
+- Tickets with messages, photos, internal notes, assignment, priority, status (open, waiting for customer, resolved, closed) and an append-only audit trail; customer pages `/account/support`, `/account/support/new`, `/account/support/[id]`; shop `/seller/support`; administrator queue and detail `/admin/support`; photos through an access-checked route. Decision D-49.
+- AI Support Agent (`src/modules/support/agent.ts`) built on the existing structured-AI layer (budget guard, retries, usage log, labelled mock): classification, grounded draft, warnings, forced human decision, rule-based fallback.
+- Evidence: `support:test` 53/53 (visibility per role, internal notes, photo validation, assignment, limits, facts contain no contact details, grounding catches a model that obeys an injected instruction, invalid output refused, drafts cannot be sent without confirmation, the ledger is unchanged) and `e2e:support` 21/21 (Scenario C in a browser).
+- Honest limits: no e-mail or SMS delivery (alerts are in-app); the real model path is unit-tested with a stub provider, not against a live model; ticket SLA timers, canned replies and bulk actions are not built; the AI draft is a proposal for administrators only (sellers do not get it).
+
 ## 5. Outstanding (not done in this pass)
-- Admin customers, support and AI monitoring screens.
-- Support tickets, persistent cart/wishlist/compare, notifications centre beyond alerts, email delivery.
+- Admin customers list and AI monitoring screens.
+- Persistent cart/wishlist/compare, notifications centre beyond alerts, email delivery.
 - Seller customer messages, staff and permissions screen, settings, analytics beyond Reels, settlement statements.
 - Recompose the customer search, account, wishlist, compare pages and the seller tables to the Market Stall layouts.
 - Real Growth Studio workspace redesign.

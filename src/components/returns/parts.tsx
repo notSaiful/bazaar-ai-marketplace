@@ -8,16 +8,16 @@ export const when = (d: string) => new Date(d).toLocaleString("en-IN", { dateSty
 export function ReturnBadge({ status }: { status: string }) { return <Badge tone={STATUS_TONE[status] === "muted" ? "neutral" : STATUS_TONE[status]}>{STATUS_LABEL[status] ?? status}</Badge>; }
 
 /** Evidence photos are served by an access-checked route, never by a public URL. */
-export function Photos({ ids }: { ids: string[] }) {
+export function Photos({ ids, base = "/api/returns/media" }: { ids: string[]; base?: string }) {
   if (!ids.length) return null;
   return (
     <ul className="flex flex-wrap gap-2" aria-label="Evidence photos">
       {ids.map((id, i) => (
         <li key={id}>
-          <a href={`/api/returns/media/${id}`} target="_blank" rel="noreferrer">
+          <a href={`${base}/${id}`} target="_blank" rel="noreferrer">
             {/* Private, access-checked route: next/image cannot optimise it. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={`/api/returns/media/${id}`} alt={`Evidence photo ${i + 1}`} className="size-20 rounded-lg border-2 border-ink object-cover" width={80} height={80} />
+            <img src={`${base}/${id}`} alt={`Evidence photo ${i + 1}`} className="size-20 rounded-lg border-2 border-ink object-cover" width={80} height={80} />
           </a>
         </li>
       ))}

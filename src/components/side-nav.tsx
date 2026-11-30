@@ -4,7 +4,7 @@ import { LogoMark } from "./logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Ticket, Users, Undo2, Wallet, Warehouse, X } from "lucide-react";
+  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, LifeBuoy, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Ticket, Users, Undo2, Wallet, Warehouse, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "./lang";
 
@@ -68,6 +68,7 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
           { href: "/seller/earnings", label: t("nav.earnings"), icon: Wallet },
           { href: "/seller/growth", label: t("seller.nav.growth"), icon: Megaphone },
           { href: "/seller/returns", label: t("seller.nav.returns"), icon: Undo2 },
+          { href: "/seller/support", label: t("seller.nav.support"), icon: LifeBuoy },
           { href: "/seller/promotions", label: t("seller.nav.promotions"), icon: Ticket },
           { href: "/seller/reels", label: t("seller.nav.reels"), icon: Clapperboard },
           { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
@@ -82,6 +83,7 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
               { href: "/admin/commissions", label: d.adminLabels?.commissions ?? "Commissions", icon: Percent },
               { href: "/admin/settlements", label: d.adminLabels?.settlements ?? "Settlements", icon: Banknote },
               { href: "/admin/returns", label: t("seller.nav.returns"), icon: Undo2 },
+              { href: "/admin/support", label: t("seller.nav.support"), icon: LifeBuoy },
               { href: "/admin/promotions", label: t("seller.nav.promotions"), icon: Ticket },
               { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
               { href: "/admin/reels", label: t("seller.nav.reels"), icon: Clapperboard },
