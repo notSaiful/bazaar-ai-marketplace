@@ -15,30 +15,31 @@ export function ProductCard({ p, lang = "en", why, eager, defer }: { p: Product;
   const seller = getSeller(p.sellerId);
   const name = lang === "hi" ? p.titleHi : p.title;
   return (
-    <article className="group flex flex-col gap-3">
+    <article className="group flex flex-col gap-3.5">
       <div className="relative">
-        <Link href={`/product/${p.id}`} className="relative block overflow-hidden rounded-xl bg-surface2 transition duration-500 group-hover:lift">
+        <Link href={`/product/${p.id}`} className="relative block overflow-hidden rounded-2xl bg-surface2 transition duration-500 group-hover:lift">
           {defer && !eager ? (
             <DeferredArt src={artUrl(p)} alt={p.title} className="transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04]" />
           ) : (
             <ProductArt eager={eager} src={artUrl(p)} alt={p.title} className="transition duration-700 ease-[cubic-bezier(.22,1,.36,1)] group-hover:scale-[1.04]" />
           )}
-          {p.stock > 0 && p.stock <= 5 && <span className="absolute left-3 top-3 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium text-warn backdrop-blur">{t("low_stock", lang, { n: p.stock })}</span>}
-          {p.stock < 1 && <span className="absolute left-3 top-3 rounded-full bg-surface/90 px-2.5 py-1 text-xs font-medium text-bad backdrop-blur">{t("shop.soldOut", lang)}</span>}
+          {p.stock > 0 && p.stock <= 5 && <span className="absolute left-2.5 top-2.5 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-warn shadow-sm sm:left-3 sm:top-3">{t("low_stock", lang, { n: p.stock })}</span>}
+          {p.stock < 1 && <span className="absolute left-2.5 top-2.5 rounded-full bg-surface/95 px-2.5 py-1 text-[11px] font-semibold text-bad shadow-sm sm:left-3 sm:top-3">{t("shop.soldOut", lang)}</span>}
           {seller && (
-            <span title={t("shop.soldBy", lang, { name: seller.name })} className="absolute bottom-3 right-3 grid size-9 place-items-center rounded-full border-2 border-surface text-base shadow-sm" style={{ background: `hsl(${seller.hue} 70% 90%)` }}>
+            <span title={t("shop.soldBy", lang, { name: seller.name })} className="absolute bottom-2.5 right-2.5 grid size-8 place-items-center rounded-full border-2 border-surface text-sm shadow-sm sm:bottom-3 sm:right-3 sm:size-9 sm:text-base" style={{ background: `hsl(${seller.hue} 70% 90%)` }}>
               <span aria-hidden>{seller.emoji}</span><span className="sr-only">{t("shop.soldBy", lang, { name: seller.name })}</span>
             </span>
           )}
         </Link>
-        <HeartButton id={p.id} title={name} className="absolute right-3 top-3" />
+        <HeartButton id={p.id} title={name} className="absolute right-2.5 top-2.5 sm:right-3 sm:top-3" />
         <QuickViewButton id={p.id} image={artUrl(p)} title={name} rating={p.rating} />
       </div>
-      <div className="space-y-0.5 px-1">
-        <Link href={`/product/${p.id}`} className="line-clamp-1 text-sm font-medium tracking-tight hover:underline">{name}</Link>
-        <div className="truncate text-xs text-muted">{seller?.name} · ★ {p.rating.toFixed(1)}{why?.[0] ? ` · ${why[0]}` : ""}</div>
-        <div className="flex items-center justify-between pt-1">
-          <span className="font-semibold tabular-nums">{formatINR(p.price)}</span>
+      <div className="flex flex-1 flex-col gap-1 px-0.5">
+        <div className="truncate text-[12.5px] text-muted">{seller?.name} · ★ {p.rating.toFixed(1)}{why?.[0] ? ` · ${why[0]}` : ""}</div>
+        {/* Up to two lines; the price row sits at the bottom so rows stay aligned whatever the name length. */}
+        <Link href={`/product/${p.id}`} className="line-clamp-2 text-[15px] font-medium leading-[1.3] tracking-tight hover:underline">{name}</Link>
+        <div className="mt-auto flex items-center justify-between gap-2 pt-2">
+          <span className="text-[17px] font-semibold tracking-tight tabular-nums">{formatINR(p.price)}</span>
           <AddToCart id={p.id} stock={p.stock} compact />
         </div>
       </div>

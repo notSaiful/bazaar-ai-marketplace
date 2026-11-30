@@ -88,6 +88,32 @@ export const browse: Dict = {
   // Goes well with (product page)
   "browse.related.title": { en: "Goes well with", hi: "इसके साथ अच्छा लगेगा" },
 
+  // Shop page header
+  "browse.shop.products.one": { en: "{n} product", hi: "{n} उत्पाद" },
+  "browse.shop.products.many": { en: "{n} products", hi: "{n} उत्पाद" },
+
+  // Christmas & New Year look and store
+  "browse.xmas.toggle": { en: "Christmas look", hi: "क्रिसमस वाला रूप" },
+  "browse.xmas.on": { en: "On", hi: "चालू" },
+  "browse.xmas.off": { en: "Off", hi: "बंद" },
+  "browse.xmas.greet": { en: "🎄 Merry Christmas & Happy New Year 2027", hi: "🎄 क्रिसमस और नए साल 2027 की शुभकामनाएँ" },
+  "browse.xmas.kicker": { en: "Christmas & New Year", hi: "क्रिसमस और नया साल" },
+  "browse.xmas.heroTitle": { en: "Christmas & New Year Store", hi: "क्रिसमस और नए साल की दुकान" },
+  "browse.xmas.heroSub": { en: "Gifts, decor and toys", hi: "तोहफ़े, सजावट और खिलौने" },
+  "browse.xmas.cta": { en: "Shop the collection", hi: "कलेक्शन देखें" },
+  "browse.xmas.title": { en: "Christmas & New Year", hi: "क्रिसमस और नया साल" },
+  "browse.xmas.sub": { en: "Trees and decor, cosy wear, toys, gifts and New Year party supplies from {n} makers.", hi: "पेड़ और सजावट, गर्म कपड़े, खिलौने, तोहफ़े और नए साल की पार्टी का सामान, {n} कारीगरों से।" },
+  "browse.xmas.groups": { en: "Christmas & New Year groups", hi: "क्रिसमस और नए साल के समूह" },
+  "browse.xmas.all": { en: "Everything", hi: "सब कुछ" },
+  "browse.xmas.decor": { en: "Decor", hi: "सजावट" },
+  "browse.xmas.wear": { en: "Caps & wear", hi: "टोपी और कपड़े" },
+  "browse.xmas.toys": { en: "Toys", hi: "खिलौने" },
+  "browse.xmas.gifts": { en: "Gifts & treats", hi: "तोहफ़े और मिठाई" },
+  "browse.xmas.newyear": { en: "New Year party", hi: "नए साल की पार्टी" },
+  "browse.xmas.count": { en: "{n} items", hi: "{n} आइटम" },
+  "browse.xmas.shops": { en: "Shop by maker", hi: "कारीगर के हिसाब से देखें" },
+  "browse.gift.christmas": { en: "Christmas", hi: "क्रिसमस" },
+
   // Install as an app
   "browse.install": { en: "Install the app", hi: "ऐप इंस्टॉल करें" },
 

@@ -1,19 +1,20 @@
 "use client";
+import { productGrid } from "@/lib/utils";
 import { useT } from "./lang";
 import { Skeleton } from "./ui";
 
 /** Mirrors ProductCard (square photo, title, seller line, price row) so nothing jumps when real cards arrive. */
-export function ProductGridSkeleton({ n = 8 }: { n?: number }) {
+export function ProductGridSkeleton({ n = 6 }: { n?: number }) {
   const t = useT();
   return (
-    <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4" role="status" aria-label={t("loading.products")}>
+    <div className={productGrid} role="status" aria-label={t("loading.products")}>
       {Array.from({ length: n }).map((_, i) => (
         <div key={i} className="flex flex-col gap-3" aria-hidden>
-          <div className="skeleton aspect-square rounded-xl" />
+          <div className="skeleton aspect-square rounded-2xl" />
           <div className="space-y-2 px-1">
             <div className="skeleton h-4 w-4/5" />
             <div className="skeleton h-3 w-1/2" />
-            <div className="flex items-center justify-between pt-1"><div className="skeleton h-5 w-16" /><div className="skeleton h-8 w-14 rounded-lg" /></div>
+            <div className="flex items-center justify-between pt-1"><div className="skeleton h-5 w-16" /><div className="skeleton h-9 w-16 rounded-full" /></div>
           </div>
         </div>
       ))}

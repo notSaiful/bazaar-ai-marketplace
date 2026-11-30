@@ -4,7 +4,7 @@ import { liveProducts } from "@/lib/store";
 import { getSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { GIFT_OCCASIONS, giftIdeas } from "@/lib/suggest";
-import { cn } from "@/lib/utils";
+import { cn, productGrid } from "@/lib/utils";
 import { ProductCard } from "@/components/product-card";
 import { EmptyState, PageHeader, btn } from "@/components/ui";
 
@@ -36,7 +36,7 @@ export default async function GiftsPage({ searchParams }: { searchParams: SP }) 
       {items.length ? (
         <section aria-labelledby="gift-results" className="space-y-4">
           <h2 id="gift-results" className="text-sm text-muted">{t("browse.gift.count", s.lang, { n: items.length })}</h2>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
+          <div className={productGrid}>{items.map((p, i) => <ProductCard key={p.id} p={p} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
         </section>
       ) : (
         <EmptyState emoji="🎁" title={t("browse.gift.empty", s.lang)} action={<Link href="/gifts" className={btn("primary")}>{t("browse.gift.all", s.lang)}</Link>} />

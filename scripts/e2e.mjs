@@ -137,9 +137,10 @@ ok("mobile: floating assistant button hidden (cannot cover Add)", (await mp.loca
 ok("mobile: bottom tab bar shows Cart and Account", await mp.getByRole("navigation", { name: "Tabs" }).isVisible() && await mp.getByRole("link", { name: "Account" }).last().isVisible());
 await mp.goto(A + "/account");
 ok("mobile: My orders reachable from Account", await mp.locator('main a[href="/orders"]').first().isVisible());
-await mp.goto(A + "/search?q=diya");
-// The assistant opens from the sparkle button in the search bar.
+await mp.goto(A + "/search?q=diya", { waitUntil: "load" });
+// The assistant opens from the sparkle button in the search bar (retry once if the first tap landed before hydration).
 await mp.locator("header").getByRole("button", { name: "Ask the AI assistant" }).click();
+if (!(await mp.getByLabel("Message").waitFor({ timeout: 6000 }).then(() => true).catch(() => false))) await mp.locator("header").getByRole("button", { name: "Ask the AI assistant" }).click();
 await mp.getByLabel("Message").fill("hello");
 await mp.getByLabel("Message").press("Enter");
 await mp.waitForTimeout(600);
@@ -731,6 +732,61 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   await vc.close();
 }
 
+/* 6m. Christmas & New Year store: look on by default, snow (light, behind content, off for reduced motion), switch, collection, ads */
+{
+  const xc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
+  await xc.addInitScript(() => localStorage.setItem("bz_tour_done", "1"));
+  const xp = await xc.newPage();
+  xp.on("pageerror", (e) => errors.push("xmas pageerror: " + e.message));
+  await xp.goto(A + "/");
+  const hero = xp.getByRole("link", { name: /Christmas & New Year Store/ });
+  ok("xmas: on by default (class before paint, hero banner, footer switch On)",
+    (await xp.evaluate(() => document.documentElement.classList.contains("xmas"))) && (await hero.isVisible()) && (await xp.getByRole("button", { name: /Christmas look/ }).getAttribute("aria-pressed")) === "true");
+  const snow = xp.locator("canvas[data-snow]");
+  await snow.waitFor({ state: "attached", timeout: 8000 }).catch(() => {});
+  const sn = await xp.evaluate(() => { const c = document.querySelector("canvas[data-snow]"); if (!c) return null; const s = getComputedStyle(c); return { pe: s.pointerEvents, z: s.zIndex, pos: s.position, w: c.width }; });
+  ok("xmas: snow is a canvas behind the content that ignores clicks", !!sn && sn.pe === "none" && Number(sn.z) < 0 && sn.pos === "fixed" && sn.w > 0, JSON.stringify(sn));
+  const box = await xp.locator("section[aria-labelledby='pop'] article a[href^='/product/']").first().boundingBox();
+  const topEl = await xp.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, { x: box.x + box.width / 2, y: box.y + box.height / 2 });
+  ok("xmas: snow never sits on top of products (clicks reach them)", topEl !== "CANVAS", topEl);
+  ok("xmas: home has a 'Christmas & New Year' category", await xp.getByRole("navigation", { name: "Categories" }).getByRole("link", { name: /Christmas & New Year/ }).isVisible());
+  await hero.click();
+  await xp.waitForURL(/\/christmas$/, { timeout: 10000 }).catch(() => {});
+  await xp.locator("main article").first().waitFor({ timeout: 8000 }).catch(() => {});
+  const nAll = await xp.locator("main article").count();
+  ok("xmas: the banner opens the Christmas & New Year collection (30+ products)", /\/christmas$/.test(xp.url()) && nAll >= 30, `n=${nAll}`);
+  await xp.getByRole("navigation", { name: "Christmas & New Year groups" }).getByRole("link", { name: /Toys/ }).click();
+  await xp.waitForURL(/g=toys/, { timeout: 10000 }).catch(() => {});
+  const toyText = await xp.locator("main").innerText();
+  const nToys = await xp.locator("main section[aria-labelledby='xmas-results'] article").count();
+  ok("xmas: sub-groups filter the collection (Toys)", nToys >= 5 && nToys < nAll && /Wooden Toy Train/.test(toyText) && !/Holly Door Wreath/.test(toyText), `toys=${nToys}`);
+  await xp.goto(A + "/product/p_43");
+  const credit = await xp.locator("main figure figcaption").innerText().catch(() => "");
+  ok("xmas: products have photos with credits", /Photo:/.test(credit) && (await xp.locator("main figure img").first().getAttribute("src"))?.includes("p_43"));
+
+  // Switch off: remembered, and applied before paint on the next load.
+  await xp.goto(A + "/");
+  await xp.getByRole("button", { name: /Christmas look/ }).click();
+  await xp.reload();
+  const off = await xp.evaluate(() => ({ cls: document.documentElement.classList.contains("xmas"), saved: localStorage.getItem("xmas") }));
+  await xp.waitForTimeout(1500);
+  ok("xmas: footer switch turns it off, remembered after reload (no banner, no snow)", !off.cls && off.saved === "0" && !(await hero.isVisible()) && (await xp.locator("canvas[data-snow]").count()) === 0, JSON.stringify(off));
+  await xp.getByRole("button", { name: /Christmas look/ }).click();
+  ok("xmas: switching it back on works", await xp.evaluate(() => document.documentElement.classList.contains("xmas")));
+  await xc.close();
+
+  const rc2 = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: "reduce" });
+  const rp2 = await rc2.newPage();
+  await rp2.goto(A + "/");
+  await rp2.waitForTimeout(2500);
+  ok("xmas: no snow for people who prefer reduced motion", (await rp2.evaluate(() => document.documentElement.classList.contains("xmas"))) && (await rp2.locator("canvas[data-snow]").count()) === 0);
+  await rp2.goto(A + "/samples");
+  await rp2.getByRole("group", { name: "Filter ads by category" }).getByRole("button", { name: "Christmas & New Year" }).click();
+  const festiveAds = (await rp2.locator("[aria-roledescription=slide]").evaluateAll((ss) => ss.map((s) => s.getAttribute("aria-label")))).filter((l) => /^Ad \d+ of/.test(l ?? ""));
+  ok("xmas: Samples has 8+ festive ads under 'Christmas & New Year'", festiveAds.length >= 8 && festiveAds.every((l) => /Winter Wonderland|Toy Junction|Merry Bakes/.test(l)), `n=${festiveAds.length}`);
+  await rc2.close();
+}
+
 /* 6e. No raw translation keys on screen (English and Hindi) */
 {
   const kc = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -739,7 +795,7 @@ ok("mobile: Add button is >=44px tall", box.height >= 43.5, `h=${box?.height}`);
   const hits = [];
   for (const lang of ["en", "hi"]) {
     await kc.request.post(A + `/api/role?role=customer&lang=${lang}`);
-    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18", "/wishlist/shared?ids=p_09,p_18", "/gifts", "/gifts?for=mom", "/store/s_ghar"]) {
+    for (const path of ["/", "/search", "/product/p_09", "/product/p_23", "/samples", "/wishlist", "/account", "/orders", "/credits", "/cart", "/compare?ids=p_09,p_18", "/wishlist/shared?ids=p_09,p_18", "/gifts", "/gifts?for=mom", "/store/s_ghar", "/christmas", "/christmas?g=newyear", "/store/s_winter"]) {
       await kp.goto(A + path);
       const txt = await kp.locator("body").innerText();
       const m = RAW.exec(txt.replace(/https?:\/\/\S+/g, ""));

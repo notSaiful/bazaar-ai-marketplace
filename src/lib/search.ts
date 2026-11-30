@@ -67,6 +67,8 @@ const INTENTS: { keys: string[]; tags: string[]; category?: string; label: strin
   { keys: ["gehne", "zewar", "jewellery", "jewelry", "jewels", "गहने", "ornaments"], tags: [], category: "jewellery", label: "jewellery" },
   { keys: ["khana", "nashta", "snacks", "grocery", "kitchen", "rasoi", "खाना", "रसोई"], tags: ["kitchen", "rasoi"], category: "food", label: "food & kitchen" },
   { keys: ["gadget", "gadgets", "electronics", "tech", "इलेक्ट्रॉनिक्स"], tags: [], category: "electronics", label: "electronics" },
+  { keys: ["christmas", "xmas", "क्रिसमस", "santa", "सांता", "x-mas"], tags: ["christmas"], category: "festive", label: "Christmas" },
+  { keys: ["newyear", "naya", "नया", "party", "2027"], tags: ["newyear"], category: "festive", label: "New Year" },
   { keys: ["health", "sehat", "wellness", "immunity", "सेहत"], tags: ["health", "wellness", "immunity", "honey"], label: "health & wellness" },
   { keys: ["sasta", "cheap", "budget", "affordable", "सस्ता", "kifayati"], tags: [], label: "budget friendly" },
 ];

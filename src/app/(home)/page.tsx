@@ -7,7 +7,7 @@ import { db, liveProducts } from "@/lib/store";
 import { getSession } from "@/lib/session";
 import { t } from "@/lib/i18n";
 import { formatINR } from "@/lib/money";
-import { artUrl } from "@/lib/utils";
+import { artUrl, productGrid } from "@/lib/utils";
 import { SearchBox } from "@/components/search-box";
 import { CategoryChips } from "@/components/category-chips";
 import { ProductCard } from "@/components/product-card";
@@ -18,15 +18,15 @@ const d = (ms: number) => ({ "--d": `${ms}ms` }) as CSSProperties;
 
 function SectionHead({ id, title, href, cta = "See all" }: { id: string; title: string; href?: string; cta?: string }) {
   return (
-    <div data-reveal className="mb-4 flex items-center justify-between">
-      <h2 id={id} className="text-base font-semibold tracking-tight">{title}</h2>
+    <div data-reveal className="mb-5 flex items-end justify-between gap-3 sm:mb-6">
+      <h2 id={id} className="text-xl font-semibold tracking-tight sm:text-2xl">{title}</h2>
       {href && <Link href={href} className="group flex items-center gap-1 text-sm text-muted transition hover:text-fg">{cta}<ChevronRight className="size-4 transition group-hover:translate-x-0.5" /></Link>}
     </div>
   );
 }
 
 function Panel({ children, className = "" }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-xl border border-line bg-surface ${className}`}>{children}</div>;
+  return <div className={`rounded-2xl border border-line bg-surface ${className}`}>{children}</div>;
 }
 
 export default async function Home() {
@@ -39,12 +39,12 @@ export default async function Home() {
   // Newest first, but take turns across categories so one seller's batch upload doesn't fill the list.
   const byCat = CATEGORIES.map((c) => live.filter((p) => p.category === c.slug).sort((a, b) => b.createdAt.localeCompare(a.createdAt)));
   const newest = Array.from({ length: 6 }, (_, i) => byCat[i % byCat.length][Math.floor(i / byCat.length)]).filter(Boolean);
-  const popular = [...live].sort((a, b) => b.rating - a.rating).slice(0, 8);
+  const popular = [...live].sort((a, b) => b.rating - a.rating).slice(0, 6); // 6 fills the grid evenly: 2 x 3 on phones, 3 x 2 on desktop
   const makers = sellers.filter((x) => x.status === "active").map((m) => ({ m, items: live.filter((p) => p.sellerId === m.id) })).filter((x) => x.items.length);
   const steps = [1, 2, 3].map((n) => ({ title: t(`shop.home.step${n}.title`, s.lang), body: t(`shop.home.step${n}.body`, s.lang) }));
 
   return (
-    <div className="space-y-12 sm:space-y-16">
+    <div className="space-y-14 sm:space-y-20">
       {/* Hero: PRD storefront puts a prominent search first */}
       <section className="mx-auto max-w-3xl pt-2 text-center">
         <div className="rise mb-5 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1 text-[13px] text-muted">
@@ -61,10 +61,21 @@ export default async function Home() {
         <CategoryChips active="" hrefFor={(c) => (c ? `/search?category=${c}` : "/search")} lang={s.lang} />
       </section>
 
+      {/* Christmas look only (hidden by CSS when switched off, so it never shifts the page) */}
+      <div data-xmas-only>
+        <Link prefetch={false} href="/christmas" className="xmas-hero">
+          <span aria-hidden className="absolute right-5 top-[70px] text-right text-5xl leading-none drop-shadow-lg sm:right-10 sm:text-7xl">🎄<span className="mt-2 block text-3xl sm:text-5xl">🎁⛄</span></span>
+          <span className="text-xs font-extrabold uppercase tracking-[.08em] text-[#fde047]">❄ {t("browse.xmas.kicker", s.lang)}</span>
+          <span className="mt-1.5 block max-w-[15ch] text-[26px] font-extrabold leading-[1.1] sm:text-[40px]">{t("browse.xmas.heroTitle", s.lang)}</span>
+          <span className="mt-2 block text-[15px] opacity-90 sm:text-lg">{t("browse.xmas.heroSub", s.lang)}</span>
+          <span className="xmas-cta">{t("browse.xmas.cta", s.lang)} <ArrowRight className="size-4" aria-hidden /></span>
+        </Link>
+      </div>
+
       {/* Popular grid */}
       <section aria-labelledby="pop">
         <SectionHead id="pop" title={t("featured", s.lang)} href="/search" cta={t("action.viewAll", s.lang)} />
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">
+        <div className={productGrid}>
           {popular.map((p, i) => (i < 4 ? <div key={p.id}><ProductCard p={p} lang={s.lang} eager={i < 2} defer={i >= 2} /></div> : <div key={p.id} data-reveal style={d((i % 4) * 80)}><ProductCard p={p} lang={s.lang} defer /></div>))}
         </div>
       </section>

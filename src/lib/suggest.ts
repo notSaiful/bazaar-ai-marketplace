@@ -8,6 +8,7 @@ const has = (p: Product, ...words: string[]) => words.some((w) => p.tags.include
 
 export interface GiftOccasion { slug: string; emoji: string; match: (p: Product) => boolean }
 export const GIFT_OCCASIONS: GiftOccasion[] = [
+  { slug: "christmas", emoji: "🎄", match: (p) => p.category === "festive" && !has(p, "newyear") },
   { slug: "mom", emoji: "💐", match: (p) => has(p, "mom", "maa", "womens", "ladies") },
   { slug: "dad", emoji: "👔", match: (p) => has(p, "papa", "dad", "mens") },
   { slug: "brother", emoji: "🎀", match: (p) => has(p, "rakhi", "bhai", "brother", "mens") },
@@ -24,8 +25,17 @@ export function giftIdeas(products: Product[], slug?: string): Product[] {
   return list.sort((a, b) => Number(b.stock > 0) - Number(a.stock > 0) || Number(has(b, "gift")) - Number(has(a, "gift")) || b.rating - a.rating);
 }
 
+/** Sub-groups of the Christmas & New Year collection (/christmas), by product tag. */
+export const XMAS_GROUPS = [
+  { slug: "decor", tag: "xdecor", emoji: "🎄" },
+  { slug: "wear", tag: "xwear", emoji: "🎅" },
+  { slug: "toys", tag: "xtoys", emoji: "🧸" },
+  { slug: "gifts", tag: "xgifts", emoji: "🎁" },
+  { slug: "newyear", tag: "newyear", emoji: "🎉" },
+] as const;
+
 // Tags that say little about what goes together.
-const WEAK = new Set(["gift", "sasta", "set", "box", "c", "daily", "deal"]);
+const WEAK = new Set(["gift", "sasta", "set", "box", "c", "daily", "deal", "christmas", "newyear", "xdecor", "xwear", "xtoys", "xgifts"]);
 
 /**
  * "Goes well with": products sharing meaningful tags (e.g. diwali, pooja, wedding), a little extra for the

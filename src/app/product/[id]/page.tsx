@@ -56,21 +56,21 @@ export default async function ProductPage({ params }: { params: P }) {
   const eta = etaAt ? new Date(etaAt).toLocaleDateString(hi ? "hi-IN-u-nu-latn" : "en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" }) : null;
   return (
     <div className="space-y-16">
-    <div data-fly-root className="grid gap-10 md:grid-cols-2">
+    <div data-fly-root className="grid gap-8 md:grid-cols-[minmax(0,1.15fr)_minmax(0,1fr)] md:gap-10 lg:gap-14">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: ld }} />
-      <figure>
-        <div className="relative overflow-hidden rounded-xl bg-surface2"><ZoomableImage src={artUrl(p)} title={hi ? p.titleHi : p.title} /><ProductArt src={artUrl(p)} alt={p.title} eager sizes="(min-width: 1280px) 580px, (min-width: 768px) 45vw, 100vw" className="aspect-square" /></div>
+      <figure className="-mx-4 -mt-8 sm:mx-0 sm:mt-0">
+        <div className="relative overflow-hidden bg-surface2 sm:rounded-3xl sm:shadow-soft"><ZoomableImage src={artUrl(p)} title={hi ? p.titleHi : p.title} /><ProductArt src={artUrl(p)} alt={p.title} eager sizes="(min-width: 1280px) 680px, (min-width: 768px) 55vw, 100vw" className="aspect-square" /></div>
         {credit && p.image === `/products/${p.id}.jpg` && (
           <figcaption className="mt-2 text-xs text-muted">
             {t("shop.product.photo", L)} <a href={credit.source} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{credit.creator || t("shop.unknown", L)}</a>, <a href={credit.licenseUrl} target="_blank" rel="noopener noreferrer" className="underline hover:text-fg">{licenseLabel(credit.license)}</a>. {t("shop.product.illustrative", L)}
           </figcaption>
         )}
       </figure>
-      <div className="space-y-6 md:pt-4">
+      <div className="space-y-7 md:pt-2">
         {!isVisible(p) && <p className="rounded-xl bg-warn/15 px-4 py-2 text-sm text-warn">{t("shop.product.preview", L, { status: statusLabel })}</p>}
         <div>
           <Link href={`/store/${seller.id}`} className="text-sm text-muted hover:text-accent">{seller.name} · {seller.city}</Link>
-          <h1 className="mt-1 text-3xl font-semibold tracking-tight" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
+          <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-tight sm:text-4xl" lang={hi ? "hi" : undefined}>{hi ? p.titleHi : p.title}</h1>
           <p className="text-muted" lang={hi ? "en" : "hi"}>{hi ? p.title : p.titleHi}</p>
           {ratingCount > 0 && (
             <a href="#reviews" className="mt-2 inline-flex items-center gap-2 text-sm text-muted hover:text-fg">
@@ -78,7 +78,7 @@ export default async function ProductPage({ params }: { params: P }) {
             </a>
           )}
         </div>
-        <div className="flex items-center gap-4"><span className="text-3xl font-semibold tabular-nums">{formatINR(p.price)}</span><StockBadge id={p.id} initial={p.stock} threshold={p.lowStockThreshold} /></div>
+        <div className="flex items-center gap-4"><span className="text-[32px] font-semibold tracking-tight tabular-nums">{formatINR(p.price)}</span><StockBadge id={p.id} initial={p.stock} threshold={p.lowStockThreshold} /></div>
         <div id="buy-box" className="flex gap-2">
           <AddToCart id={p.id} stock={p.stock} className="h-12 flex-1" />
           <ShareButton path={`/product/${p.id}`} title={hi ? p.titleHi : p.title} />
@@ -96,8 +96,8 @@ export default async function ProductPage({ params }: { params: P }) {
     </div>
     {related.length > 0 && (
       <section aria-labelledby="related-title" className="space-y-4">
-        <h2 id="related-title" className="text-base font-semibold tracking-tight">{t("browse.related.title", L)}</h2>
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-4">{related.map((q) => <ProductCard key={q.id} p={q} lang={L} defer />)}</div>
+        <h2 id="related-title" className="text-xl font-semibold tracking-tight sm:text-2xl">{t("browse.related.title", L)}</h2>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 lg:grid-cols-4 lg:gap-x-6">{related.map((q) => <ProductCard key={q.id} p={q} lang={L} defer />)}</div>
       </section>
     )}
     <StickyBuyBar targetId="buy-box" id={p.id} stock={p.stock} price={formatINR(p.price)} title={hi ? p.titleHi : p.title} />

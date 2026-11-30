@@ -10,10 +10,10 @@ import type { OrderStatus } from "@/lib/types";
 
 export function btn(variant: "primary" | "secondary" | "ghost" | "danger" | "outline" = "primary", size: "sm" | "md" | "lg" = "md") {
   return cn(
-    "inline-flex items-center justify-center gap-2 rounded-lg font-medium tracking-tight transition duration-150 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none",
+    "inline-flex items-center justify-center gap-2 rounded-xl font-medium tracking-tight transition duration-150 active:scale-[.98] disabled:opacity-50 disabled:pointer-events-none cursor-pointer select-none",
     size === "sm" && "h-8 px-3 text-[13px]",
-    size === "md" && "h-9 px-3.5 text-sm",
-    size === "lg" && "h-11 px-5 text-sm",
+    size === "md" && "h-10 px-4 text-sm",
+    size === "lg" && "h-12 px-6 text-[15px]",
     variant === "primary" && "gloss bg-accent text-accent-fg hover:opacity-90",
     variant === "secondary" && "bg-surface2 text-fg hover:bg-line",
     variant === "outline" && "border border-line bg-surface text-fg hover:bg-surface2",
@@ -22,10 +22,10 @@ export function btn(variant: "primary" | "secondary" | "ghost" | "danger" | "out
   );
 }
 
-export const inputCls = "h-9 w-full rounded-lg border border-line bg-surface px-3 text-sm text-fg placeholder:text-muted focus-visible:outline-2";
+export const inputCls = "h-10 w-full rounded-xl border border-line bg-surface px-3.5 text-sm text-fg placeholder:text-muted focus-visible:outline-2";
 
 export function Card({ className, children, tabIndex }: { className?: string; children: ReactNode; tabIndex?: number }) {
-  return <div tabIndex={tabIndex} className={cn("rounded-xl border border-line bg-surface", className)}>{children}</div>;
+  return <div tabIndex={tabIndex} className={cn("rounded-2xl border border-line bg-surface", className)}>{children}</div>;
 }
 
 export function Badge({ children, tone = "neutral", className }: { children: ReactNode; tone?: "neutral" | "ok" | "warn" | "bad" | "accent"; className?: string }) {
@@ -128,7 +128,7 @@ const PHOTO = /^\/products\/(p_\w+)\.jpg$/;
  * Product image. Seeded photos have 160w/400w/800w WebP copies (npm run photos), served via srcset so a
  * 180px card never downloads the 800px original. `sizes` should describe the rendered width.
  */
-export function ProductArt({ src, alt, className, eager, sizes = "(min-width: 1024px) 25vw, (min-width: 768px) 33vw, 50vw" }: { src: string; alt: string; className?: string; eager?: boolean; sizes?: string }) {
+export function ProductArt({ src, alt, className, eager, sizes = "(min-width: 1280px) 400px, (min-width: 768px) 33vw, 50vw" }: { src: string; alt: string; className?: string; eager?: boolean; sizes?: string }) {
   const m = PHOTO.exec(src);
   const set = m ? { src: `/products/${m[1]}-800.webp`, srcSet: `/products/${m[1]}-160.webp 160w, /products/${m[1]}-400.webp 400w, /products/${m[1]}-800.webp 800w`, sizes } : { src };
   // eslint-disable-next-line @next/next/no-img-element

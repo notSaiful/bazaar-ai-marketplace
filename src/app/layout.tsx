@@ -17,6 +17,7 @@ import { WishlistProvider } from "@/components/wishlist";
 import { BottomNav } from "@/components/bottom-nav";
 import { DeferredClock, DeferredOffline, DeferredShopUI } from "@/components/deferred-ui";
 import { TourStartButton } from "@/components/tour-start-button";
+import { XmasToggle } from "@/components/xmas-toggle";
 import { ViewTransition } from "react";
 import { InstallAppButton } from "@/components/app-install";
 import { Suspense } from "react";
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
 };
 export const viewport: Viewport = { themeColor: "#09090a", width: "device-width", initialScale: 1 };
 
-const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark')}catch(e){}document.documentElement.classList.add('js-reveal');setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
+const themeScript = `try{var t=localStorage.getItem('theme');if(t==='dark'||(!t&&matchMedia('(prefers-color-scheme: dark)').matches))document.documentElement.classList.add('dark');if(localStorage.getItem('xmas')!=='0')document.documentElement.classList.add('xmas')}catch(e){document.documentElement.classList.add('xmas')}document.documentElement.classList.add('js-reveal');setTimeout(function(){if(!window.__rv)document.documentElement.classList.remove('js-reveal')},3000);`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const s = await getSession();
@@ -54,6 +55,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                   <div>
                     <div className="flex items-center gap-2 text-sm font-semibold tracking-tight"><LogoMark className="size-6" />Bazaar</div>
                     <p className="mt-1 max-w-xs text-sm text-muted">{t("brand.tagline", s.lang)}</p>
+                    {shop && <p data-xmas-only className="xmas-greet mt-2 text-sm font-semibold">{t("browse.xmas.greet", s.lang)}</p>}
                   </div>
                   <nav aria-label={t("nav.footer", s.lang)} className="flex flex-col gap-2 text-sm">
                     <p className="text-xs font-medium text-muted">{t("nav.shop", s.lang)}</p>
@@ -68,6 +70,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
                     <Link prefetch={false} className="hover:text-muted" href="/credits">{t("nav.photoCredits", s.lang)}</Link>
                     <a className="hover:text-muted" href="/.well-known/ucp">{t("nav.forAgents", s.lang)}</a>
                     {shop && <TourStartButton />}
+                    {shop && <XmasToggle />}
                     {/* Space reserved: the link only appears once the browser offers installation, and must not shift the page. */}
                     {shop && <div className="h-5"><InstallAppButton /></div>}
                     <span className="text-muted"><LangToggle lang={s.lang} /></span>

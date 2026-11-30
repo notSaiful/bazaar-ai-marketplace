@@ -1,6 +1,11 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 export const cn = (...i: ClassValue[]) => twMerge(clsx(i));
+/**
+ * The one product grid used across the store (home, search, shops, gifts, wishlist): 2 columns with tight
+ * gaps on phones so photos are as big as possible, 3 roomy columns from tablet up (fewer, larger photos).
+ */
+export const productGrid = "grid grid-cols-2 gap-x-3 gap-y-9 sm:gap-x-5 md:grid-cols-3 md:gap-x-6 md:gap-y-12 lg:gap-x-8";
 export const artUrl = (p: { hue: number; emoji: string; image?: string }) => p.image ?? `/api/art?h=${p.hue}&e=${encodeURIComponent(p.emoji)}`;
 export const timeAgo = (iso: string) => {
   const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));

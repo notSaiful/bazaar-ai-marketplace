@@ -7,6 +7,7 @@ import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
 import { SaveAllToWishlist } from "@/components/wishlist-share";
 import { EmptyState, PageHeader, btn } from "@/components/ui";
+import { productGrid } from "@/lib/utils";
 
 // The ids come from a shared link, so treat them as untrusted: well-formed, real and visible products only.
 const ID = /^p_[a-z0-9_]{1,40}$/i;
@@ -32,7 +33,7 @@ export default async function SharedWishlistPage({ searchParams }: { searchParam
       {items.length === 0 ? (
         <EmptyState emoji="♡" title={t("browse.wish.sharedEmpty", s.lang)} hint={t("shop.wish.emptyHint", s.lang)} action={<Link href="/search" className={btn("primary")}>{t("shop.wish.browse", s.lang)}</Link>} />
       ) : (
-        <div className="grid grid-cols-2 gap-x-4 gap-y-8 md:grid-cols-3 lg:grid-cols-4">{items.map((p, i) => <ProductCard key={p.id} p={p} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
+        <div className={productGrid}>{items.map((p, i) => <ProductCard key={p.id} p={p} lang={s.lang} eager={i < 2} defer={i >= 4} />)}</div>
       )}
     </div>
   );

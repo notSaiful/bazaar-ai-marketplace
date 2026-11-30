@@ -101,7 +101,7 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
     <div className="space-y-5">
       {data.issues.map((i) => <p key={i} className="rounded-lg bg-warn/15 px-3 py-2 text-sm text-warn">{i}</p>)}
       {data.groups.map((g) => (
-        <section key={g.seller.id} aria-label={t("checkout.cart.itemsFrom", { name: g.seller.name })} className="rounded-xl border border-line">
+        <section key={g.seller.id} aria-label={t("checkout.cart.itemsFrom", { name: g.seller.name })} className="rounded-2xl border border-line bg-surface shadow-soft">
           <header className="flex items-center justify-between border-b border-line px-3 py-2 text-sm">
             <span className="font-semibold">{g.seller.name} <span className="font-normal text-muted">· {g.seller.city}</span></span>
             <span className="text-xs text-muted">{t("checkout.cart.arrives", { eta: lang === "hi" && g.etaAt ? ETA_HI.format(new Date(g.etaAt)) : g.eta })}</span>
@@ -109,7 +109,7 @@ export function CartLines({ compact = false }: { compact?: boolean }) {
           <ul className="divide-y divide-line">
             {g.lines.map((l) => (
               <li key={l.product.id} className="flex gap-3 p-3">
-                <div className={cn("shrink-0 overflow-hidden rounded-lg", compact ? "size-14" : "size-20")}><ProductArt src={artUrl(l.product)} alt="" sizes="64px" /></div>
+                <div className={cn("shrink-0 overflow-hidden rounded-xl bg-surface2", compact ? "size-16" : "size-24")}><ProductArt src={artUrl(l.product)} alt="" sizes="96px" /></div>
                 <div className="min-w-0 flex-1">
                   <Link href={`/product/${l.product.id}`} className="line-clamp-2 text-sm font-medium hover:underline">{title(l.product)}</Link>
                   <div className="mt-0.5 text-sm tabular-nums text-muted">{formatINR(l.product.price)}</div>
@@ -277,7 +277,7 @@ export function AddToCart({ id, stock, className, label, compact }: { id: string
     flyToCart(e.currentTarget.closest("[data-fly-root], article, [role=dialog]"), () => setOpen(true));
   };
   return (
-    <button disabled={stock < 1} onClick={onAdd} aria-label={compact ? t("checkout.cart.addToCart") : undefined} className={cn(btn(compact ? "outline" : "primary", compact ? "sm" : "md"), compact && "h-11 px-4 sm:h-8 sm:px-3", className)}>
+    <button disabled={stock < 1} onClick={onAdd} aria-label={compact ? t("checkout.cart.addToCart") : undefined} className={cn(btn(compact ? "outline" : "primary", compact ? "sm" : "md"), compact && "h-11 rounded-full px-4 sm:h-9", className)}>
       {compact ? (stock < 1 ? t("checkout.cart.soldOut") : t("checkout.cart.add")) : stock < 1 ? t("checkout.cart.outOfStock") : (label ?? t("checkout.cart.addToCart"))}
     </button>
   );
