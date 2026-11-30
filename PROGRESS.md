@@ -3,6 +3,22 @@
 Last updated: 2026-11-29 (eighth session: visual redesign "Paper & Ink", design system, preview). Everything here was run or read on that date; code existing is never counted as working.
 Branch `feat/postgres-store-and-growth-studio` (pushed to origin; never merged to main). `main` has moved ahead (another actor pushed `2794de5` at 21:35 IST and Vercel auto-deployed it to production); a merge or rebase is needed before shipping. Earlier prototype QA history: `docs/PROGRESS_PROTOTYPE_QA_ROUND.md`.
 
+## Completion war room (2026-11-30, active)
+
+Backup `backup/pre-war-room-20261130-093016` points to `ba28b84`. Main commits `2794de5` and `2504d1e` were already merged; the unified Reels feed retains the desktop Shorts improvements. Shared contracts and mission ownership are committed as `f227cbc` (`docs/ENGINEERING_CONTRACTS.md`, `src/modules/platform/contracts.ts`). Kimi Tower is unavailable in the installed CLI, so each mission has an explicitly isolated Git worktree and branch. No mission may push, deploy, install dependencies or edit another mission's files.
+
+| Active mission | Branch | Ownership summary | Migration |
+|---|---|---|---|
+| AI agent repair | `mission/ai-agent-repair` | Existing uncommitted AI work, provider execution, streaming/tools, customer/seller/marketplace/executive agents, AI diagnostics | 0024 |
+| Integrations and infrastructure | `mission/integrations-infrastructure` | Payments/refunds/webhooks, Shiprocket, notifications, health and integration setup | 0025 |
+| Admin Control Centre | `mission/admin-control` | PostgreSQL admin/customer/finance/risk/audit/moderation completion | 0026 |
+| Customer commerce | `mission/customer-commerce` | Persistent customer state, search, wishlist, comparison and customer journeys | 0027 |
+| Seller operating system | `mission/seller-operations` | Preferences, seller analytics, earnings/statements and remaining seller workflows | 0028 |
+| Growth Studio and Reels | `mission/growth-reels` | Shared object-storage media, Growth completion, Reels and attribution | 0029 |
+| Independent QA | `mission/independent-qa` | Read-only security, authorization, integrity and product-quality review; no branch edits | none |
+
+Baseline on the uncommitted AI work: typecheck and lint pass; `agents:test` passes 61/61 on local real PostgreSQL. This covers the deterministic seller/admin engine, not model-driven tool calls or streaming; Shopping and Listing are explicitly unbuilt in the baseline. That distinction is recorded rather than treating the green suite as proof of the reported AI repair. Worker results, reviews, merges and integrated verification will be recorded below as they actually complete. See `docs/ACCEPTANCE_REPORT.md` for criterion-level status.
+
 ## RESUME POINT (read this first in the next session)
 **Next exact task:** Growth Studio redesign (Product, Campaign, Creative, Publishing, Traffic, Conversion, Revenue; honest data labelling) and Scenario G; then Reels media storage abstraction; the multi-agent engine and Executive AI; remaining legacy page recomposition (search, account, wishlist, compare, seller and admin tables); legacy cleanup. Done in this line of work: portal consolidation, Reels, admin control centre (0019), coupons (0020), returns and partial refunds (0021), support and the AI Support Agent (0022), team, settings, CRM and messaging (0023). Open decision: how public 404s should behave (the #419 trade-off in `docs/MODERNIZATION.md` 4c).
 **Then (in order):** buyer return/refund requests after delivery and support tickets; wire a scheduler to call `expire_unaccepted_orders` and `expire_stale_groups`; shipping-provider abstraction (Shiprocket: rates, booking, labels, webhook tracking) behind the existing shipment tables; seller earnings, payouts and statements; admin orders/finance/moderation/commission settings; refunds-through-gateway adapter; seller verification documents; email delivery of notifications (in-app only today); promotions, subscriptions and AI credits; Growth Studio extras; AI on real data; observability; accessibility and performance passes.
