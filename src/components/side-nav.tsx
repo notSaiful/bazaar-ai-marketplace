@@ -4,7 +4,7 @@ import { LogoMark } from "./logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, LifeBuoy, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Ticket, Users, Undo2, Wallet, Warehouse, X } from "lucide-react";
+  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Contact, Landmark, LayoutDashboard, LifeBuoy, MessageSquare, UserCog, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Ticket, Users, Undo2, Wallet, Warehouse, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "./lang";
 
@@ -69,6 +69,10 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
           { href: "/seller/growth", label: t("seller.nav.growth"), icon: Megaphone },
           { href: "/seller/returns", label: t("seller.nav.returns"), icon: Undo2 },
           { href: "/seller/support", label: t("seller.nav.support"), icon: LifeBuoy },
+          { href: "/seller/messages", label: t("seller.nav.messages"), icon: MessageSquare },
+          { href: "/seller/customers", label: t("seller.nav.customers"), icon: Contact },
+          { href: "/seller/team", label: t("seller.nav.team"), icon: UserCog },
+          { href: "/seller/settings", label: t("seller.nav.settings"), icon: Settings },
           { href: "/seller/promotions", label: t("seller.nav.promotions"), icon: Ticket },
           { href: "/seller/reels", label: t("seller.nav.reels"), icon: Clapperboard },
           { href: "/", label: t("nav.storefront"), icon: Store, exact: true },

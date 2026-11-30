@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
 import { getShopCtx } from "@/lib/seller-shop";
 import { ticketDetail } from "@/modules/support/pg";
 import { Card, PageHeader } from "@/components/ui";
+import { Missing } from "@/components/missing";
 import { Flash } from "@/components/flash";
 import { Photos } from "@/components/returns/parts";
 import { ReplyForm, TicketHeaderCard, Thread } from "@/components/support/parts";
@@ -10,9 +10,9 @@ import { sellerReplyAction } from "../actions";
 export const metadata = { title: "Support ticket" };
 export default async function SellerTicket({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params; const sp = await searchParams; const ctx = await getShopCtx(`/seller/support/${id}`);
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return <Missing what="ticket" />;
   const r = await ticketDetail(ctx.pool, ctx.claims, id);
-  if (!r.ok || r.value.role !== "seller") notFound();
+  if (!r.ok || r.value.role !== "seller") return <Missing what="ticket" />;
   const d = r.value;
   return (
     <div className="space-y-6">

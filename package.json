@@ -42,9 +42,11 @@
     "coupons:test": "tsx scripts/coupons-test.ts",
     "returns:test": "tsx scripts/returns-test.ts",
     "support:test": "tsx scripts/support-test.ts",
+    "shopops:test": "tsx scripts/shopops-test.ts",
     "e2e:coupons": "tsx scripts/e2e-coupons.ts",
     "e2e:returns": "tsx scripts/e2e-returns.ts",
-    "e2e:support": "tsx scripts/e2e-support.ts"
+    "e2e:support": "tsx scripts/e2e-support.ts",
+    "e2e:shopops": "tsx scripts/e2e-shopops.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

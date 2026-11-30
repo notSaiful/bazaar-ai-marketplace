@@ -24,8 +24,10 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
   // This shop's reels, newest first: real accounts read published reels from PostgreSQL; the demo shows its sample ads. Each opens the feed at that reel.
   type Tile = { key: string; href: string; poster: string; title: string };
   let tiles: Tile[] = [];
+  let about: string | null = null;
   if (authMode() === "supabase") {
     const pool = getPool(); const a = await getAuth();
+    if (pool && /^[0-9a-f-]{36}$/i.test(id)) about = ((await pool.query("select description from vendors where id = $1::uuid and status = 'active'", [id]).catch(() => ({ rows: [] }))).rows[0] as { description: string | null } | undefined)?.description ?? null;
     tiles = pool ? (await feed(pool, a.claims, { vendor: id, limit: 12 }).catch(() => [])).map((r) => ({ key: r.id, href: `/reels?r=${r.id}`, poster: r.poster, title: r.title })) : [];
   } else {
     tiles = feedAds().filter((a) => a.sellerId === id).sort((a, b) => b.createdAt.localeCompare(a.createdAt))
@@ -33,7 +35,7 @@ export default async function StorePage({ params }: { params: Promise<{ id: stri
   }
   return (
     <div className="space-y-8">
-      <header><h1 className="text-4xl sm:text-5xl">{seller.name}</h1><p className="mt-1 text-muted">{seller.tagline} · {seller.city}</p></header>
+      <header><h1 className="text-4xl sm:text-5xl">{seller.name}</h1><p className="mt-1 text-muted">{seller.tagline} · {seller.city}</p>{about && <p className="mt-3 max-w-2xl whitespace-pre-line text-sm">{about}</p>}{authMode() === "supabase" && /^[0-9a-f-]{36}$/i.test(id) && <Link href={`/account/messages/new?shop=${id}`} className="mt-3 inline-flex min-h-10 items-center rounded-full border-2 border-ink px-4 text-sm font-semibold transition hover:bg-sun hover:text-sun-fg">Message the shop</Link>}</header>
       {tiles.length > 0 && (
         <section aria-labelledby="shop-ads" className="space-y-3">
           <h2 id="shop-ads" className="flex items-center gap-2 font-display text-2xl"><Clapperboard className="size-5" aria-hidden />{t("samples.shopAds", s.lang, { shop: seller.name })}</h2>

@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { adminCtx } from "@/modules/admin/pg";
 import { ticketDetail } from "@/modules/support/pg";
 import { Badge, Card, PageHeader, btn, inputCls } from "@/components/ui";
+import { Missing } from "@/components/missing";
 import { Flash } from "@/components/flash";
 import { Photos, when } from "@/components/returns/parts";
 import { ReplyForm, TicketHeaderCard, Thread } from "@/components/support/parts";
@@ -11,9 +11,9 @@ import { adminNoteAction, adminReplyAction, adminUpdateAction, discardDraftActio
 export const metadata = { title: "Support ticket" };
 export default async function AdminTicket({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string>> }) {
   const { id } = await params; const sp = await searchParams; const ctx = await adminCtx(`/admin/support/${id}`);
-  if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
+  if (!/^[0-9a-f-]{36}$/i.test(id)) return <Missing what="ticket" />;
   const r = await ticketDetail(ctx.pool, ctx.claims, id);
-  if (!r.ok) notFound();
+  if (!r.ok) return <Missing what="ticket" />;
   const d = r.value; const t = d.ticket; const open = d.drafts?.filter((x) => x.status === "draft") ?? [];
   return (
     <div className="space-y-6">
@@ -24,6 +24,7 @@ export default async function AdminTicket({ params, searchParams }: { params: Pr
       <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
         <div className="space-y-6">
           <Thread messages={d.messages} viewer="admin" /><Photos ids={d.photos} base="/api/support/media" />
+          {(() => { const m = d.messages.map((x) => /conversation ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})/.exec(x.body)?.[1]).find(Boolean); return m ? <Link href={`/admin/messages/${m}`} className={btn("outline", "sm")}>Read the reported conversation</Link> : null; })()}
           {t.status !== "closed" && (<>
             <Card className="space-y-3 p-5"><div className="flex flex-wrap items-center justify-between gap-3"><h2 className="font-display text-xl">AI Support Agent</h2>
               <form action={draftWithAiAction}><input type="hidden" name="id" value={id} /><button className={btn("outline", "sm")}>Draft a reply</button></form></div>
