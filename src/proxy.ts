@@ -8,7 +8,7 @@ import { updateSession } from "@/lib/supabase/proxy";
  * Unconfigured production: every privileged area is denied.
  */
 const PRIVATE = /^\/(seller|admin|account|checkout|pay)(\/|$)/;
-const MEMORY_PAGES = /^\/(admin(?!\/(shops|products|reels))|compare|wishlist)(\/|$)/;
+const MEMORY_PAGES = /^\/(compare|wishlist)(\/|$)/;
 const MEMORY_API = /^\/api\/(claim|mcp|assistant|copilot|listing|reset)(\/|$)/;
 
 export async function proxy(req: NextRequest) {
@@ -27,7 +27,6 @@ export async function proxy(req: NextRequest) {
   if (PRIVATE.test(path) && !claims) return signIn();
   if (path === "/orders" || path.startsWith("/orders/")) { const u = req.nextUrl.clone(); u.pathname = "/account" + path; return NextResponse.redirect(u); } // order history lives under /account for real accounts
   if (path === "/seller/hub") { const u = req.nextUrl.clone(); u.pathname = "/seller"; return NextResponse.redirect(u); } // one seller overview, one place
-  if (path === "/admin") return rewrite("/admin/shops");
   if (MEMORY_API.test(path)) return NextResponse.json({ error: "This feature is being moved to the database and is disabled for real accounts for now" }, { status: 503 });
   if (MEMORY_PAGES.test(path)) return rewrite("/migrating");
   return response;

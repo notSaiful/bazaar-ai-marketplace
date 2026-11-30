@@ -6,6 +6,8 @@ export const CLIENT_KEYS: readonly string[] = [
   "action.loading",
   "action.tryAgain",
   "add_to_cart",
+  "admin.nav.commissions",
+  "admin.nav.settlements",
   "ai.demo",
   "ai.demoHint",
   "assistant",

@@ -3,10 +3,13 @@ import { shortDate, shortId } from "@/lib/utils";
 import { refundAction } from "@/app/actions";
 import { SplitBreakdown, StatusPill, btn } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealAdminOrders } from "./real";
 
 export const metadata = { title: "Orders" };
 export default async function AdminOrders({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealAdminOrders sp={sp} />;
   const d = db();
   const orders = [...d.orders].filter((o) => o.status !== "pending_payment").sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   return (

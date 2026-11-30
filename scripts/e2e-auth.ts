@@ -47,7 +47,7 @@ async function main() {
     await anon.page.goto(BASE + "/seller"); ok("an anonymous visitor to /seller is sent to sign in", /\/login\?next=/.test(anon.page.url()));
     await anon.page.goto(BASE + "/admin"); ok("an anonymous visitor to /admin is sent to sign in", /\/login/.test(anon.page.url()));
     await anon.ctx.addCookies([{ name: "role", value: "admin", url: BASE }, { name: "sid", value: "s_rangrez", url: BASE }]);
-    await anon.page.goto(BASE + "/admin/shops"); ok("a forged demo 'admin' cookie opens nothing", /\/login/.test(anon.page.url()));
+    await anon.page.goto(BASE + "/admin/sellers"); ok("a forged demo 'admin' cookie opens nothing", /\/login/.test(anon.page.url()));
     const roleTry = await anon.ctx.request.post(`${BASE}/api/role?role=admin`); ok("the demo role switcher refuses to work with real accounts", roleTry.status() === 403 || roleTry.status() === 503);
     await anon.page.goto(BASE + "/"); ok("there is no demo role switcher on the real site", (await body(anon.page)).includes("Sign in") && !(await anon.page.locator("select[aria-label*='role' i]").count()));
     { const r = await anon.ctx.request.post(`${BASE}/api/checkout`, { data: { lines: [{ productId: "x", qty: 1 }] } }); ok("the real-account checkout API demands sign-in (401) and never falls back to demo data", r.status() === 401 && /Sign in/.test(JSON.stringify(await r.json()))); }
@@ -70,7 +70,7 @@ async function main() {
     await seller.page.getByRole("button", { name: "Register shop" }).click(); await seller.page.waitForURL(/msg=/);
     ok("a registered shop is pending and the seller is told so", /waiting for approval/.test(await body(seller.page)));
     await seller.page.goto(BASE + "/seller/growth"); ok("a pending shop cannot use Growth Studio", /Choose an active shop|not available/i.test(await body(seller.page)));
-    await seller.page.goto(BASE + "/admin/shops"); ok("a seller cannot open the admin area", /Administrators only/.test(await body(seller.page)));
+    await seller.page.goto(BASE + "/admin/sellers"); ok("a seller cannot open the admin area", /Administrators only/.test(await body(seller.page)));
     await seller.page.reload(); ok("the session survives a reload", !/\/login/.test(seller.page.url()));
 
     /* ---- admin approves ---- */
@@ -80,10 +80,11 @@ async function main() {
     await stack.admin(`/admin/users/${opsId}`, { method: "PUT", body: JSON.stringify({ app_metadata: { role: "admin" } }) });
     await adminU.page.context().clearCookies(); await signIn(adminU.page, "ops@example.com", "correct-horse-1", "?next=/admin");
     ok("an administrator (role set by the server) reaches the admin area", /\/admin/.test(adminU.page.url()) && /Shops/.test(await body(adminU.page)));
+    await adminU.page.goto(BASE + "/admin/sellers");
     ok("the pending shop is listed for review", /Maya Handlooms/.test(await body(adminU.page)) && /waiting for approval|1 waiting/i.test(await body(adminU.page)));
     await adminU.page.screenshot({ path: `${SHOTS}/2-admin-shops.png`, fullPage: true });
     await adminU.page.getByRole("button", { name: "Approve" }).click(); await adminU.page.waitForURL(/msg=/);
-    ok("approval is applied and written to the audit log", /Shop is now active/.test(await body(adminU.page)) && /pending->active/.test(await body(adminU.page)));
+    ok("approval is applied and written to the audit log", /Shop is now active/.test(await body(adminU.page)) && /pending to active/.test(await body(adminU.page)));
 
     /* ---- the approved seller works; product data is seeded because real-mode product management is not migrated yet ---- */
     const vid = (await stack.pg.sql.query<{ id: string }>("select id from vendors where name = 'Maya Handlooms'"))[0].id;
@@ -126,7 +127,7 @@ async function main() {
     await signUp(s2.page, "omar@example.com", "Omar Khan", "/register?as=seller"); await confirmAndLand(s2.page, "omar@example.com");
     await s2.page.fill("input[name=name]", "Omar Textiles"); await s2.page.getByRole("button", { name: "Register shop" }).click(); await s2.page.waitForURL(/msg=/);
     const oid = (await stack.pg.sql.query<{ id: string }>("select id from vendors where name = 'Omar Textiles'"))[0].id;
-    await adminU.page.goto(BASE + "/admin/shops"); await adminU.page.locator("li", { hasText: "Omar Textiles" }).getByRole("button", { name: "Approve" }).click(); await adminU.page.waitForURL(/msg=/);
+    await adminU.page.goto(BASE + "/admin/sellers"); await adminU.page.locator("li, tbody tr", { hasText: "Omar Textiles" }).getByRole("button", { name: "Approve" }).click(); await adminU.page.waitForURL(/msg=/);
     await s2.page.goto(campaignUrl); ok("a second seller cannot open the first seller's campaign (not found)", /could not be found/i.test(await body(s2.page)) && !/Winter Handlooms/.test(await body(s2.page)));
     await s2.page.goto(BASE + "/seller/growth"); await s2.page.getByRole("heading", { name: "New campaign" }).waitFor(); ok("the second seller's campaign list is empty of the first seller's work", !/Winter Handlooms/.test(await body(s2.page)));
     ok("the second seller is isolated at the database too (cannot read the first seller's products)", Number((await stack.pg.sql.query<{ n: number }>("select count(*)::int as n from products where vendor_id = $1", [oid]))[0].n) === 0);
@@ -143,7 +144,7 @@ async function main() {
     await cust.page.goto(BASE + "/account/orders"); ok("a password reset ends the account's other sessions everywhere (the customer's first browser is signed out)", /\/login/.test(cust.page.url()));
     await s2.page.goto(BASE + "/"); await s2.page.getByRole("button", { name: "Sign out" }).click(); await s2.page.getByRole("link", { name: "Sign in" }).waitFor();
     await s2.page.goto(BASE + "/seller"); ok("after signing out, private pages ask for sign-in again", /\/login/.test(s2.page.url()));
-    await adminU.page.goto(BASE + "/admin/shops"); await adminU.page.locator("li", { hasText: "Maya Handlooms" }).getByRole("button", { name: "Suspend" }).click(); await adminU.page.waitForURL(/msg=/);
+    await adminU.page.goto(BASE + "/admin/sellers"); await adminU.page.locator("li, tbody tr", { hasText: "Maya Handlooms" }).getByRole("button", { name: "Suspend" }).click(); await adminU.page.waitForURL(/msg=/);
     await seller.page.goto(BASE + "/seller/growth"); ok("a suspended shop loses Growth Studio at once", /Choose an active shop|not available/i.test(await body(seller.page)));
     await anon.page.goto(BASE + page1!); ok("a suspended shop's public page disappears", /could not be found|404/i.test(await body(anon.page)));
     await seller.page.setViewportSize({ width: 390, height: 844 }); await seller.page.goto(BASE + "/seller");

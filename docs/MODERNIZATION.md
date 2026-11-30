@@ -50,8 +50,17 @@ All run on 2026-11-29 on the final build, same commit:
 
 Defects the suites found and that were fixed (not loosened): `toItem` called from a server component (500 on `/reels`); cookie-less clients could inflate views (anonymous viewers are now a daily-rotating hash of address and browser, no cookie); the workspace shell was shown to an unauthorised visitor on an unconfigured server; the sticky buy bar missed fast scrolls (earlier milestone); a PL/pgSQL `IF ... CASE ... THEN` parse error.
 
+## 4b. Admin Control Centre on PostgreSQL (migration 0019, local only; 2026-11-30)
+- **Commission rules** (append-only, effective-dated; platform, category, shop, shop and category; most specific wins). Checkout resolves the rule in force and snapshots it on each order item, so a rule change never touches an existing order. Legacy `vendors.commission_bps` values become shop rules automatically.
+- **Settlements**: eligible = delivered, past a configurable hold (default 7 days, the return window), unsettled, not already in a settlement. Lifecycle: request, approve (a different administrator when four-eyes is on), transfer outside Bazaar, then confirmation with a bank reference. Only the confirmation books the ledger and marks orders settled; creating or approving moves no money. Failure releases the orders.
+- **Admin read models** (administrators only): overview, global orders with search, filters, sort, pagination and exception flags (not accepted in 24 h, stalled 72 h, delivery problem, over 10 days in transit), order detail end to end, ledger overview and entries, shops overview, commission report, nine reconciliation checks. Phone and address are masked; revealing them needs a reason and is audited.
+- **CSV exports** (orders, ledger, settlements, commission rules), administrator-only, formula-injection safe.
+- Pages: Overview, Shops (replaces the old shops page, which redirects), Orders and order detail, Money (ledger and reconciliation), Commissions, Settlements. All real accounts; the demo keeps its own simpler pages.
+- Evidence: `admin:test` 53/53 (real PostgreSQL, claims; includes the database refusing unbalanced entries and reconciliation catching a balanced but unjustified one), `e2e:admin` 29/29 (browser, two administrators, Scenario A), and every earlier suite re-run green after the checkout function changed (payments 43, concurrency 16, parity 16, seller 114, fulfilment 95, catalogue 26, jobs 24, growth 66, auth 43, db 43+35, e2e:auth 45, demo e2e 136).
+- Honest limits: Bazaar does not call any payment provider's payout API; "paid" means an administrator confirmed a transfer. Refunding an order after it was settled needs a clawback flow that is not built. Discounts, partial refunds and returns (next milestone) will extend the same money functions.
+
 ## 5. Outstanding (not done in this pass)
-- Admin orders, ledger, sellers overview, commissions, settlements, refunds: still on the demo store (fenced for real accounts).
+- Admin refunds action on real accounts, customers, support, promotions and AI monitoring screens.
 - Customer returns and refund requests, support tickets, coupons, persistent cart/wishlist/compare, notifications centre beyond alerts, email delivery.
 - Seller customer messages, staff and permissions screen, settings, analytics beyond Reels, settlement statements.
 - Recompose the customer search, account, wishlist, compare pages and the seller tables to the Market Stall layouts.

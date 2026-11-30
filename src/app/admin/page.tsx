@@ -9,10 +9,13 @@ import { AreaChart, HBars } from "@/components/charts";
 import { SellerActions, ProductActions } from "@/components/admin-actions";
 import { Copilot } from "@/components/copilot";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealAdminOverview } from "./real-overview";
 
 export const metadata = { title: "Admin" };
 export default async function Admin({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealAdminOverview sp={sp} />;
   const a = analytics();
   const d = db();
   const rec = reconciliation();

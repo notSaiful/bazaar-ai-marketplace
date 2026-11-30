@@ -3,10 +3,13 @@ import { setCommissionAction } from "@/app/actions";
 import { StatusPill, btn, inputCls } from "@/components/ui";
 import { SellerActions } from "@/components/admin-actions";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealAdminSellers } from "./real";
 
 export const metadata = { title: "Sellers" };
 export default async function Sellers({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealAdminSellers sp={sp} />;
   const d = db();
   const sellers = [...d.sellers].sort((a, b) => (a.status === "pending" ? -1 : 0) - (b.status === "pending" ? -1 : 0));
   return (

@@ -4,7 +4,7 @@ import { LogoMark } from "./logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Search, Settings, ShieldAlert, Store, Users, Wallet, Warehouse, X,
+  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Users, Wallet, Warehouse, X,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "./lang";
@@ -72,7 +72,12 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
       : d.role === "admin"
         ? d.real
           ? [
-              { href: "/admin/shops", label: t("seller.nav.sellers"), icon: Users },
+              { href: "/admin", label: t("seller.nav.overview"), icon: LayoutDashboard, exact: true },
+              { href: "/admin/sellers", label: t("seller.nav.sellers"), icon: Users },
+              { href: "/admin/orders", label: t("nav.orders"), icon: Package },
+              { href: "/admin/ledger", label: t("seller.nav.money"), icon: Landmark },
+              { href: "/admin/commissions", label: t("admin.nav.commissions"), icon: Percent },
+              { href: "/admin/settlements", label: t("admin.nav.settlements"), icon: Banknote },
               { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
               { href: "/admin/reels", label: t("seller.nav.reels"), icon: Clapperboard },
               { href: "/", label: t("nav.storefront"), icon: Store, exact: true },

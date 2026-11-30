@@ -4,11 +4,14 @@ import { webhookLog } from "@/lib/webhook";
 import { payoutAction, replayWebhookAction } from "@/app/actions";
 import { btn } from "@/components/ui";
 import { Flash } from "@/components/flash";
+import { authMode } from "@/lib/auth/config";
+import { RealAdminLedger } from "./real";
 import { shortDate, timeAgo } from "@/lib/utils";
 
 export const metadata = { title: "Money" };
 export default async function Ledger({ searchParams }: { searchParams: Promise<Record<string, string>> }) {
   const sp = await searchParams;
+  if (authMode() === "supabase") return <RealAdminLedger sp={sp} />;
   const r = reconciliation();
   const d = db();
   const ok = r.diff === 0 && r.unbalancedEvents === 0;
