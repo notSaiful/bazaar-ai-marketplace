@@ -76,3 +76,6 @@ URL: `https://vendora-marketplace-7f5ibs8af-notsaifuls-projects.vercel.app` (Pre
 
 ## Preview 8: customer support and the AI Support Agent (2026-11-30)
 `https://vendora-marketplace-4zhlstj2d-notsaifuls-projects.vercel.app` (Preview, protected; target preview, Ready; anonymous request returns 302; no bypass token). Same demo-only settings (no database, no real accounts), so **support tickets and the AI Support Agent cannot run in this preview**; they are verified locally on real PostgreSQL and Supabase Auth (`support:test` 53/53, `e2e:support` 21/21, full regression green). Not opened by me (protected). Migrations 0018 to 0022 are local only; nothing was applied to any hosted database.
+
+## Preview 9: team, shop settings, customers and messaging (2026-11-30)
+`https://vendora-marketplace-79nxu3hj6-notsaifuls-projects.vercel.app` (Preview, protected; target preview, Ready; anonymous request returns 302; no bypass token). Same demo-only settings (no database, no real accounts), so **team invitations, settings, the customer list and messaging cannot run in this preview**; they are verified locally on real PostgreSQL and Supabase Auth (`shopops:test` 61/61, `e2e:shopops` 38/38, full regression green). Not opened by me (protected). Migrations 0018 to 0023 are local only; nothing was applied to any hosted database.
