@@ -18,6 +18,8 @@ export interface CommerceCheckoutInput {
   source?: "web" | "assistant" | "agent";
   /** A retried request with the same key returns the first result instead of creating a second order. */
   idempotencyKey?: string;
+  /** One coupon per checkout (real accounts). Validated, allocated and reserved inside the same database transaction. */
+  couponCode?: string;
 }
 export interface CommerceOrder {
   id: string;
@@ -29,7 +31,7 @@ export interface CommerceOrder {
   payout: Paise;
   refunded: Paise;
 }
-export interface CommerceGroup { id: string; total: Paise; status: string }
+export interface CommerceGroup { id: string; total: Paise; status: string; discount?: Paise }
 export interface CommerceError { error: string }
 export interface CheckoutOk { group: CommerceGroup; orders: CommerceOrder[]; replayed?: boolean }
 

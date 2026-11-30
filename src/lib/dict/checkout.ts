@@ -104,4 +104,10 @@ export const checkout: Dict = {
   "checkout.bill.maker": { en: "1 maker, 1 payment", hi: "1 कारीगर, 1 भुगतान" },
   "checkout.form.deliverTo": { en: "Where should it go?", hi: "कहाँ भेजें?" },
   "checkout.form.qty": { en: "Qty {n}", hi: "मात्रा {n}" },
+  // Coupons
+  "checkout.coupon.label": { en: "Have a coupon code?", hi: "कूपन कोड है?" },
+  "checkout.coupon.apply": { en: "Apply", hi: "लगाएँ" },
+  "checkout.coupon.remove": { en: "Remove", hi: "हटाएँ" },
+  "checkout.coupon.saves": { en: "you save {amount}", hi: "आप {amount} बचाते हैं" },
+  "checkout.coupon.discount": { en: "Coupon {code}", hi: "कूपन {code}" },
 };

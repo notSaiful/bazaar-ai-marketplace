@@ -12,6 +12,7 @@ export function sideNavData(s: Session, kind: WorkspaceKind, real?: { name: stri
     role: kind,
     account: { name, initials: name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase() },
     labels: { orders: t("orders", s.lang), shop: t("shop", s.lang), categories: t("categories", s.lang), sellers: t("sellers", s.lang) },
+    adminLabels: kind === "admin" ? { commissions: t("admin.nav.commissions", s.lang), settlements: t("admin.nav.settlements", s.lang) } : undefined,
     categories: CATEGORIES.map((c) => ({ slug: c.slug, name: s.lang === "hi" ? c.nameHi : c.name, emoji: c.emoji })),
     makers: real ? [] : db().sellers.filter((x) => x.status === "active").map((m) => ({ id: m.id, name: m.name, emoji: m.emoji, hue: m.hue })),
     real: !!real,

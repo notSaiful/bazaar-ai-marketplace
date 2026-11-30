@@ -22,6 +22,15 @@ export function friendlyError(raw: string): string {
   if (raw.includes("order_not_found")) return "Order not found";
   if (raw.includes("not_your_order")) return "Not your order";
   if (raw.includes("invalid_transition")) return `Invalid transition: ${/invalid_transition:([^\n]+)/.exec(raw)?.[1] ?? ""}`;
+  if (raw.includes("coupon_min_order")) return `Spend at least ₹${(Number(/coupon_min_order:(\d+)/.exec(raw)?.[1] ?? 0) / 100).toLocaleString("en-IN")} on eligible items to use that coupon`;
+  if (raw.includes("coupon_not_found")) return "That coupon code is not valid";
+  if (raw.includes("coupon_inactive")) return "That coupon is not active";
+  if (raw.includes("coupon_expired")) return "That coupon has expired";
+  if (raw.includes("coupon_not_started")) return "That coupon has not started yet";
+  if (raw.includes("coupon_exhausted")) return "That coupon has been fully used";
+  if (raw.includes("coupon_user_limit")) return "You have already used that coupon the number of times allowed";
+  if (raw.includes("coupon_not_applicable")) return "That coupon does not apply to anything in your basket";
+  if (raw.includes("sign_in_required")) return "Sign in to use a coupon";
   if (raw.includes("not_refundable")) return "Cannot refund an order in this state";
   return raw;
 }
@@ -38,12 +47,12 @@ export function postgresCommerce(sql: Sql): CommerceStore {
       return run(async (): Promise<CheckoutOk> => {
         const buyer = { buyer_id: i.buyerId ?? "", name: i.customerName, phone: i.phone, address: i.address, city: i.city, pincode: i.pincode, source: i.source ?? "web" };
         const lines = i.lines.map((l) => ({ product_id: l.productId, variant_id: l.variantId ?? null, qty: l.qty }));
-        const [row] = await sql.query<{ r: { group_id: string; total: number; replayed?: boolean; orders: { id: string; vendor_id: string; gross: number; commission: number; payout: number }[] } }>(
-          "select create_checkout($1::jsonb, $2::jsonb, $3::text) as r", [JSON.stringify(buyer), JSON.stringify(lines), i.idempotencyKey ?? null]);
+        const [row] = await sql.query<{ r: { group_id: string; total: number; discount?: number; replayed?: boolean; orders: { id: string; vendor_id: string; gross: number; commission: number; payout: number }[] } }>(
+          "select create_checkout($1::jsonb, $2::jsonb, $3::text, $4::text) as r", [JSON.stringify(buyer), JSON.stringify(lines), i.idempotencyKey ?? null, i.couponCode?.trim() || null]);
         const r = typeof row.r === "string" ? JSON.parse(row.r) : row.r;
         const orders: CommerceOrder[] = r.orders.map((o: { id: string; vendor_id: string; gross: number; commission: number; payout: number }) =>
           ({ id: o.id, groupId: r.group_id, sellerId: o.vendor_id, status: "pending_payment", gross: num(o.gross), commission: num(o.commission), payout: num(o.payout), refunded: 0 }));
-        return { group: { id: r.group_id, total: num(r.total), status: "pending_payment" }, orders, replayed: r.replayed };
+        return { group: { id: r.group_id, total: num(r.total), status: "pending_payment", discount: num(r.discount ?? 0) }, orders, replayed: r.replayed };
       });
     },
     async capturePayment(groupId, paymentId) {

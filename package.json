@@ -38,7 +38,11 @@
     "reels:test": "tsx scripts/reels-test.ts",
     "e2e:reels": "tsx scripts/e2e-reels.ts",
     "admin:test": "tsx scripts/admin-test.ts",
-    "e2e:admin": "tsx scripts/e2e-admin.ts"
+    "e2e:admin": "tsx scripts/e2e-admin.ts",
+    "coupons:test": "tsx scripts/coupons-test.ts",
+    "returns:test": "tsx scripts/returns-test.ts",
+    "e2e:coupons": "tsx scripts/e2e-coupons.ts",
+    "e2e:returns": "tsx scripts/e2e-returns.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",

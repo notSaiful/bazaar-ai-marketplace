@@ -4,8 +4,7 @@ import { LogoMark } from "./logo";
 import { usePathname, useSearchParams } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
 import {
-  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Users, Wallet, Warehouse, X,
-} from "lucide-react";
+  Banknote, Bot, Boxes, Clapperboard, Home, Image as ImageIcon, Landmark, LayoutDashboard, Megaphone, Menu, Package, Percent, Search, Settings, ShieldAlert, Store, Ticket, Users, Undo2, Wallet, Warehouse, X } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLang, useT } from "./lang";
 
@@ -13,6 +12,8 @@ export interface SideNavData {
   role: "customer" | "seller" | "admin";
   account: { name: string; initials: string };
   labels: { orders: string; shop: string; categories: string; sellers: string };
+  /** Finance labels, supplied by the server only to administrators so the words never reach other visitors' browsers. */
+  adminLabels?: { commissions: string; settlements: string };
   categories: { slug: string; name: string; emoji: string }[];
   makers: { id: string; name: string; emoji: string; hue: number }[];
   /** Products live on the marketplace; null for real accounts (not shown). */
@@ -66,6 +67,8 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
           { href: "/seller/orders", label: t("nav.orders"), icon: Package },
           { href: "/seller/earnings", label: t("nav.earnings"), icon: Wallet },
           { href: "/seller/growth", label: t("seller.nav.growth"), icon: Megaphone },
+          { href: "/seller/returns", label: t("seller.nav.returns"), icon: Undo2 },
+          { href: "/seller/promotions", label: t("seller.nav.promotions"), icon: Ticket },
           { href: "/seller/reels", label: t("seller.nav.reels"), icon: Clapperboard },
           { href: "/", label: t("nav.storefront"), icon: Store, exact: true },
         ]
@@ -76,8 +79,10 @@ export function SideNavBody({ d, onNav }: { d: SideNavData; onNav?: () => void }
               { href: "/admin/sellers", label: t("seller.nav.sellers"), icon: Users },
               { href: "/admin/orders", label: t("nav.orders"), icon: Package },
               { href: "/admin/ledger", label: t("seller.nav.money"), icon: Landmark },
-              { href: "/admin/commissions", label: t("admin.nav.commissions"), icon: Percent },
-              { href: "/admin/settlements", label: t("admin.nav.settlements"), icon: Banknote },
+              { href: "/admin/commissions", label: d.adminLabels?.commissions ?? "Commissions", icon: Percent },
+              { href: "/admin/settlements", label: d.adminLabels?.settlements ?? "Settlements", icon: Banknote },
+              { href: "/admin/returns", label: t("seller.nav.returns"), icon: Undo2 },
+              { href: "/admin/promotions", label: t("seller.nav.promotions"), icon: Ticket },
               { href: "/admin/products", label: t("nav.products"), icon: ShieldAlert },
               { href: "/admin/reels", label: t("seller.nav.reels"), icon: Clapperboard },
               { href: "/", label: t("nav.storefront"), icon: Store, exact: true },

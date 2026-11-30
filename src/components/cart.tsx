@@ -64,26 +64,39 @@ export function CartProvider({ children }: { children: ReactNode }) {
 }
 
 export interface PricedCartDTO {
-  groups: { seller: { id: string; name: string; city: string }; eta: string; etaAt?: string; subtotal: number; lines: { variant?: { id: string; label: string }; product: { id: string; title: string; titleHi?: string; price: number; hue: number; emoji: string; image?: string; stock: number }; qty: number; lineTotal: number; issue?: string }[] }[];
+  groups: { seller: { id: string; name: string; city: string }; eta: string; etaAt?: string; subtotal: number; discount?: number; lines: { variant?: { id: string; label: string }; product: { id: string; title: string; titleHi?: string; price: number; hue: number; emoji: string; image?: string; stock: number }; qty: number; lineTotal: number; issue?: string }[] }[];
   total: number;
   count: number;
   issues: string[];
+  /** Real accounts only: coupons are supported, and what the entered code does (or why it cannot be used). */
+  couponsEnabled?: boolean;
+  discount?: number;
+  coupon?: { code: string; title: string; fundedBy: "platform" | "seller" };
+  couponError?: string;
 }
 
+/** The coupon code the shopper entered; kept in this browser only and re-validated by the server on every price and at checkout. */
+const COUPON_KEY = "bazaar_coupon";
+const couponListeners = new Set<() => void>();
+const subscribeCoupon = (cb: () => void) => { couponListeners.add(cb); window.addEventListener("storage", cb); return () => { couponListeners.delete(cb); window.removeEventListener("storage", cb); }; };
+const readCoupon = () => { try { return localStorage.getItem(COUPON_KEY) || ""; } catch { return ""; } };
+export const setCoupon = (code: string) => { try { if (code) localStorage.setItem(COUPON_KEY, code); else localStorage.removeItem(COUPON_KEY); } catch {} couponListeners.forEach((f) => f()); };
+export const useCouponCode = () => useSyncExternalStore(subscribeCoupon, readCoupon, () => "");
+
 export function usePricedCart() {
-  return usePriced(useCart().lines);
+  return usePriced(useCart().lines, useCouponCode());
 }
 
 /** Live prices and details for any list of lines, from the server's pricing endpoint (prices are never stored in the browser). */
 const EMPTY_PRICED: PricedCartDTO = { groups: [], total: 0, count: 0, issues: [] };
-function usePriced(lines: CartLine[]) {
+function usePriced(lines: CartLine[], coupon = "") {
   const [data, setData] = useState<PricedCartDTO | null>(null);
-  const key = JSON.stringify(lines);
+  const key = JSON.stringify([lines, coupon]);
   const empty = lines.length === 0;
   useEffect(() => {
     if (empty) return;
     const ctl = new AbortController();
-    fetch("/api/cart/price", { method: "POST", body: JSON.stringify({ lines }), headers: { "content-type": "application/json" }, signal: ctl.signal })
+    fetch("/api/cart/price", { method: "POST", body: JSON.stringify({ lines, coupon: coupon || undefined }), headers: { "content-type": "application/json" }, signal: ctl.signal })
       .then((r) => r.json()).then(setData).catch(() => {});
     return () => ctl.abort();
     // eslint-disable-next-line react-hooks/exhaustive-deps

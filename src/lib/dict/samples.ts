@@ -44,6 +44,8 @@ export const samples: Dict = {
   "seller.nav.growth": { en: "Growth Studio", hi: "ग्रोथ स्टूडियो" },
   "admin.nav.commissions": { en: "Commissions", hi: "कमीशन" },
   "admin.nav.settlements": { en: "Settlements", hi: "सेटलमेंट" },
+  "seller.nav.promotions": { en: "Promotions", hi: "प्रमोशन" },
+  "seller.nav.returns": { en: "Returns", hi: "रिटर्न" },
   "seller.nav.reels": { en: "Reels", hi: "रील्स" },
   "seller.nav.inventory": { en: "Inventory", hi: "इन्वेंटरी" },
   "seller.nav.portal": { en: "Seller Portal", hi: "विक्रेता पोर्टल" },

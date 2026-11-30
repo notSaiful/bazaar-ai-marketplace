@@ -24,7 +24,10 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
     const master = (await c.query("select group_fulfilment($1::uuid) as s", [id])).rows[0].s as string | null;
     const ships = (await c.query("select s.id, s.order_id, s.carrier, s.tracking_number, s.status, s.attempts from shipments s join orders o on o.id = s.order_id where o.group_id = $1::uuid", [id])).rows as { id: string; order_id: string; carrier: string; tracking_number: string; status: string; attempts: number }[];
     const track = (await c.query("select e.shipment_id, e.status, e.note, e.location, e.at from shipment_events e join shipments s on s.id = e.shipment_id join orders o on o.id = s.order_id where o.group_id = $1::uuid order by e.id", [id])).rows as { shipment_id: string; status: string; note: string | null; location: string | null; at: string }[];
-    return { g, orders, items, events, master, ships, track };
+    const returnable = new Set<string>();
+    for (const o of orders) if (o.status === "delivered" || o.status === "refunded") { const r = (await c.query("select customer_return_options($1::uuid) as r", [o.id])).rows[0].r as { eligible: boolean }; if (r.eligible) returnable.add(o.id); }
+    const returns = (await c.query("select r.id, r.order_id, r.status::text as status from return_requests r join orders o on o.id = r.order_id where o.group_id = $1::uuid order by r.created_at", [id])).rows as { id: string; order_id: string; status: string }[];
+    return { g, orders, items, events, master, ships, track, returnable, returns };
   });
   if (!data) notFound(); // someone else's order looks exactly like one that does not exist
   return (
@@ -46,6 +49,8 @@ export default async function OrderDetail({ params, searchParams }: { params: Pr
               {x.status === "returning" && <p role="status" className="text-warn">The parcel is on its way back to the seller. You will be refunded when it arrives.</p>}
               <ol className="space-y-1 text-xs text-muted" aria-label={`Tracking for ${o.shop}`}>{data.track.filter((e) => e.shipment_id === x.id).map((e, n) => <li key={n} className="flex gap-2"><span className="w-28 shrink-0 tabular-nums">{when(e.at)}</span><span className="capitalize">{e.status.replace(/_/g, " ")}{e.note ? ` · ${e.note}` : ""}{e.location ? ` · ${e.location}` : ""}</span></li>)}</ol>
             </div>))}
+          {data.returns.filter((r) => r.order_id === o.id).map((r) => <p key={r.id} className="text-sm"><a href={`/account/returns/${r.id}`} className="font-semibold underline">Return {r.id.slice(0, 8)}</a> <span className="text-muted">· {r.status.replace("_", " ")}</span></p>)}
+          {data.returnable.has(o.id) && <a href={`/account/returns/new?order=${o.id}`} className={btn("outline", "sm")}>Return items</a>}
           {o.refunded > 0 && <p className="text-sm text-muted">Refund recorded: {formatINR(o.refunded)}. In test mode no real money moves.</p>}
           <ol className="space-y-1.5 border-t border-line pt-3 text-xs text-muted" aria-label={`Progress for ${o.shop}`}>{data.events.filter((e) => e.order_id === o.id).map((e, n) => <li key={n} className="flex gap-2"><span className="w-28 shrink-0 tabular-nums">{when(e.at)}</span><span><span className="capitalize text-fg">{e.status.replace("_", " ")}</span>{e.note ? ` · ${e.note}` : ""}</span></li>)}</ol>
           {["placed", "accepted"].includes(o.status) && (

@@ -3,7 +3,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Check, Loader2 } from "lucide-react";
-import { CartLines, useCart, usePricedCart, type PricedCartDTO } from "./cart";
+import { CartLines, setCoupon, useCart, useCouponCode, usePricedCart, type PricedCartDTO } from "./cart";
 import { btn, inputCls, Skeleton } from "./ui";
 import { useT } from "./lang";
 import { formatINR } from "@/lib/money";
@@ -27,6 +27,29 @@ export function CheckoutSteps({ current }: { current: 0 | 1 | 2 | 3 }) {
   );
 }
 
+/** "Have a code?": one coupon per checkout. The server shows exactly what it does to this basket, or why it cannot be used. */
+function CouponBox({ data }: { data: PricedCartDTO }) {
+  const t = useT();
+  const entered = useCouponCode();
+  const [draft, setDraft] = useState("");
+  if (!data.couponsEnabled) return null;
+  if (data.coupon) {
+    return (
+      <div className="mt-4 rounded-lg border border-white/30 p-3 text-sm" role="status">
+        <div className="flex items-center justify-between gap-2"><span className="font-semibold">{data.coupon.code}</span><button type="button" onClick={() => setCoupon("")} className="text-xs underline underline-offset-4">{t("checkout.coupon.remove")}</button></div>
+        <p className="mt-0.5 text-white/80">{data.coupon.title} · {t("checkout.coupon.saves", { amount: formatINR(data.discount ?? 0) })}</p>
+      </div>);
+  }
+  return (
+    <form onSubmit={(e) => { e.preventDefault(); const v = draft.trim().toUpperCase(); if (v) { setCoupon(v); setDraft(""); } }} className="mt-4">
+      <label htmlFor="coupon" className="mb-1 block text-xs font-semibold text-white/85">{t("checkout.coupon.label")}</label>
+      <div className="flex gap-2"><input id="coupon" value={draft} onChange={(e) => setDraft(e.target.value)} maxLength={24} autoCapitalize="characters" autoComplete="off" className="h-10 min-w-0 flex-1 rounded-full border-2 border-white/40 bg-transparent px-4 text-sm uppercase text-white placeholder:text-white/60 focus-visible:border-white" placeholder="FESTIVE10" />
+        <button className="h-10 rounded-full bg-white px-4 text-sm font-semibold text-ink">{t("checkout.coupon.apply")}</button></div>
+      {entered && data.couponError && <p role="alert" className="mt-2 text-xs font-semibold text-sun">{data.couponError} <button type="button" onClick={() => setCoupon("")} className="underline">{t("checkout.coupon.remove")}</button></p>}
+    </form>
+  );
+}
+
 /** The bill: per-maker lines, free delivery, one total. Sticky beside the basket and the address form. */
 export function Bill({ data, action, compactItems }: { data: PricedCartDTO | null; action?: React.ReactNode; compactItems?: boolean }) {
   const t = useT();
@@ -43,8 +66,10 @@ export function Bill({ data, action, compactItems }: { data: PricedCartDTO | nul
         </ul>)}
       <dl className="mt-4 space-y-2 border-t border-white/20 pt-4 text-sm">
         {data.groups.map((g) => <div key={g.seller.id} className="flex justify-between gap-3"><dt className="min-w-0 truncate text-white/80">{g.seller.name}</dt><dd className="shrink-0 tabular-nums">{formatINR(g.subtotal)}</dd></div>)}
+        {!!data.discount && <div className="flex justify-between"><dt className="text-white/80">{t("checkout.coupon.discount", { code: data.coupon?.code ?? "" })}</dt><dd className="font-semibold text-sun tabular-nums">−{formatINR(data.discount)}</dd></div>}
         <div className="flex justify-between"><dt className="text-white/80">{t("checkout.bill.delivery")}</dt><dd className="font-semibold text-sun">{t("checkout.bill.free")}</dd></div>
       </dl>
+      <CouponBox data={data} />
       <div className="mt-4 flex items-baseline justify-between border-t border-white/20 pt-4"><span className="text-sm font-semibold">{t("checkout.total")}</span><span className="font-display text-4xl tabular-nums text-sun">{formatINR(data.total)}</span></div>
       {action && <div className="mt-5">{action}</div>}
       <p className="mt-4 text-xs leading-relaxed text-white/70">{t("checkout.bill.payOnce")}</p>
@@ -86,7 +111,7 @@ export function CheckoutForm({ real = false, defaults, saved = [] }: { real?: bo
     setErr(null);
     setBusy(true);
     const f = Object.fromEntries(new FormData(e.currentTarget)) as Record<string, string>;
-    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, lines }) });
+    const r = await fetch("/api/checkout", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...f, lines, coupon: data?.coupon?.code }) });
     const j = await r.json();
     if (!r.ok) { setErr(j.error ?? t("checkout.form.startFailed")); setBusy(false); return; }
     router.push(`/pay/${j.groupId}`);

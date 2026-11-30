@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth/session";
 import { getPool } from "@/lib/pg";
 import { withUser } from "@/lib/db-user";
-import { Card, EmptyState, PageHeader, StatusPill } from "@/components/ui";
+import { Card, EmptyState, PageHeader, StatusPill, btn } from "@/components/ui";
 import { formatINR } from "@/lib/money";
 
 export const metadata = { title: "My orders" };
@@ -15,7 +15,7 @@ export default async function MyOrders() {
     `select g.id, g.total_paise::float8 as total, g.status, g.created_at, (select count(*)::int from orders o where o.group_id = g.id) as sellers, group_fulfilment(g.id) as master from order_groups g order by g.created_at desc limit 50`)).rows as { id: string; total: number; status: string; created_at: string; sellers: number; master: string | null }[]);
   return (
     <div className="space-y-6">
-      <PageHeader title="My orders" />
+      <PageHeader title="My orders" action={<Link href="/account/returns" className={btn("outline", "sm")}>My returns</Link>} />
       {!groups.length ? <EmptyState emoji="📦" title="No orders yet" hint="Orders you place while signed in appear here." /> : (
         <ul className="space-y-3">{groups.map((g) => (
           <li key={g.id}><Link href={`/account/orders/${g.id}`}><Card className="flex flex-wrap items-center justify-between gap-3 border-2 border-ink p-4 transition hover:bg-sun/20">

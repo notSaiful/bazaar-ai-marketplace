@@ -29,7 +29,7 @@ async function main() {
     const errors: string[] = [];
     const open = async (viewport = { width: 1280, height: 900 }) => {
       const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage();
-      page.on("pageerror", (e) => errors.push("pageerror: " + e.message));
+      page.on("pageerror", (e) => errors.push("pageerror: " + e.message.slice(0, 60) + " @ " + page.url()));
       page.on("console", (m) => { if (m.type() === "error" && !/Failed to load resource|favicon/i.test(m.text())) errors.push("console: " + m.text()); });
       return { ctx, page };
     };

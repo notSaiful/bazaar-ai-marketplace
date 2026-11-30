@@ -79,9 +79,10 @@ async function main() {
     await stack.admin(`/admin/users/${opsId}`, { method: "PUT", body: JSON.stringify({ app_metadata: { role: "admin" } }) });
     const ad = await open(); await signIn(ad.page, adminEmail, "?next=/admin");
     ok("the administrator reaches the Admin Control Centre in its own shell", /\/admin/.test(ad.page.url()) && /Admin Control Centre/.test(await body(ad.page)));
-    await ad.page.getByRole("button", { name: "Approve" }).first().click(); await ad.page.waitForURL(/msg=/);
+    await ad.page.goto(BASE + "/admin/sellers"); // shop approval lives on the Shops page since the admin overview became the executive summary
+    await ad.page.locator('form:has(input[aria-label="Reason for Reel Studio Shop"])').getByRole("button", { name: "Approve" }).click(); await ad.page.waitForURL(/msg=/);   // the seeded queue also holds other applicants
     ok("the administrator approves the new shop", /Shop is now active/.test(await body(ad.page)));
-    await g.page.goto(BASE + "/seller"); ok("the seller now sees an active shop", /Shop status: active/i.test(await body(g.page)));
+    await g.page.goto(BASE + "/seller"); const sellerHome = await body(g.page); ok("the seller now sees an active shop", /Shop status: active/i.test(sellerHome));
 
     /* ---- a second seller, a customer ---- */
     const bOwner = await account("ben@example.com"); const vB = (await q<{ id: string }>("insert into vendors (owner_id, name, slug, status, commission_bps) values ($1,'Ben Wares','ben-wares','active',1000) returning id", [bOwner]))[0].id;

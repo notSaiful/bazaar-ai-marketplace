@@ -31,7 +31,7 @@ async function main() {
   try {
     for (let i = 0; i < 60; i++) { try { if ((await fetch(BASE + "/", { redirect: "manual" })).status < 500) break; } catch { /* not up */ } await new Promise((r) => setTimeout(r, 500)); }
     const errors: string[] = [];
-    const open = async (viewport = { width: 1280, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); page.on("pageerror", (e) => errors.push("pageerror: " + e.message)); return { ctx, page }; };
+    const open = async (viewport = { width: 1280, height: 900 }) => { const ctx = await browser.newContext({ viewport }); const page = await ctx.newPage(); page.on("pageerror", (e) => { errors.push("pageerror: " + e.message.slice(0, 60) + " @ " + page.url()); console.log("PAGEERROR after check #" + results.length + ": " + results[results.length - 1]?.[1]); }); return { ctx, page }; };
     const text = async (p: Page) => { await p.waitForLoadState("networkidle").catch(() => {}); return (await p.locator("body").innerText()).replace(/\s+/g, " "); };
     const live = S.liveProducts();
     const diya = live.find((p) => p.title === "Brass Diya Set of 6")!;
